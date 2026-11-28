@@ -1,0 +1,10 @@
+
+\usepackage[polish]{babel}
+\usepackage{fontspec}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\IfFontExistsTF{Corbel}
+  {\newfontfamily\TitlePageFont{Corbel}}
+  {\newcommand{\TitlePageFont}{\normalfont}}
+
+\usepackage[a4paper]{geometry}
