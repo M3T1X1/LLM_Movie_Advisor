@@ -7,4 +7,26 @@
   {\newfontfamily\TitlePageFont{Corbel}}
   {\newcommand{\TitlePageFont}{\normalfont}}
 
-\usepackage[a4paper]{geometry}
+\usepackage[a4paper, top=2.5cm, bottom=2.5cm, inner=3cm, outer=2.5cm]{geometry}
+
+\usepackage{indentfirst}
+\setlength{\parindent}{1cm}
+\setlength{\emergencystretch}{3em}
+
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd{\@makechapterhead}{\vspace*{50\p@}}{}{}{\PackageError{preambula}{Nie udalo sie poprawic naglowka rozdzialu}{}}
+\patchcmd{\@makeschapterhead}{\vspace*{50\p@}}{}{}{\PackageError{preambula}{Nie udalo sie poprawic naglowka rozdzialu}{}}
+\makeatother
+
+\usepackage{csquotes}
+\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\addbibresource{literatura.bib}
+\setcounter{biburllcpenalty}{7000}
+\setcounter{biburlucpenalty}{8000}
+\DefineBibliographyStrings{polish}{urlseen = {dostęp}}
+
+\usepackage{enumitem}
+\setlist[itemize]{nosep, itemsep=6pt, leftmargin=*}
+
+\pagestyle{plain}
