@@ -25,7 +25,7 @@ Celem pracy jest zaprojektowanie i implementacja platformy rekomendującej filmy
 
 \begin{itemize}
   \item omówienie zagadnień teoretycznych związanych z systemami rekomendacyjnymi, dużym modelem językowym, agentami opartymi na takim modelu oraz wyszukiwaniem semantycznym;
-  \item sformułowanie założeń projektowych oraz wymagań funkcjonalnych i niefunkcjonalnych;
+  \item sformułowanie wymagań funkcjonalnych i niefunkcjonalnych;
   \item przygotowanie katalogu filmów i seriali importowanego z TMDB do bazy PostgreSQL, wraz z cykliczną synchronizacją nowości i zapowiedzi oraz osadzeniami wektorowymi umożliwiającymi wyszukiwanie semantyczne;
   \item obsługę kont użytkowników, ich preferencji, historii rozmów oraz interakcji z tytułami, takich jak polubienia, oceny, dodanie do listy do obejrzenia i oznaczenie jako obejrzane;
   \item ograniczenie problemu zimnego startu przez wybór upodobań przy pierwszym skorzystaniu z doradcy;
@@ -36,12 +36,12 @@ Celem pracy jest zaprojektowanie i implementacja platformy rekomendującej filmy
   \item testy jednostkowe i integracyjne, testy agentów z symulowanymi odpowiedziami modelu, testy aplikacji klienckiej oraz analizę przykładowych konwersacji z systemem.
 \end{itemize}
 
-\newpage \noindent System nie udostępnia samych filmów i seriali, a jego zadaniem jest wyłącznie pomoc w wyborze tytułu. Konfiguracja uruchomieniowa została przygotowana dla komputera wyposażonego w kartę graficzną AMD o mikroarchitekturze RDNA 4, z akceleratorami ROCm. 
+\newpage \noindent System nie udostępnia samych filmów i seriali, a jego zadaniem jest wyłącznie pomoc w wyborze tytułu. Konfiguracja uruchomieniowa została przygotowana dla komputera wyposażonego w kartę graficzną AMD o mikroarchitekturze RDNA 4, z wykorzystaniem platformy ROCm. 
 
 \section{Struktura pracy}
 
-Praca składa się z siedmiu rozdziałów. Po niniejszym wstępie, w rozdziale~2, przedstawiono podstawy teoretyczne: systemy rekomendacyjne, ze szczególnym uwzględnieniem filtrowania opartego na treści i problemu zimnego startu, duży model językowy, agentów opartych na takim modelu, reprezentacje wektorowe i wyszukiwanie semantyczne oraz zastosowanie dużego modelu językowego w systemie rekomendacyjnym.
+Praca składa się z sześciu rozdziałów. Po niniejszym wstępie, w rozdziale 2, przedstawiono podstawy teoretyczne: systemy rekomendacyjne, ze szczególnym uwzględnieniem filtrowania opartego na treści i problemu zimnego startu, duży model językowy, agentów opartych na takim modelu, reprezentacje wektorowe i wyszukiwanie semantyczne oraz zastosowanie dużego modelu językowego w systemie rekomendacyjnym.
 
-Rozdział~3 zawiera założenia projektowe, w tym opis problemu i koncepcji rozwiązania, charakterystykę grupy docelowej oraz wymagania funkcjonalne i niefunkcjonalne. W rozdziale~4 opisano metodykę pracy i wykorzystane narzędzia: framework Django, bazę PostgreSQL z rozszerzeniem pgvector, Redis, środowisko Ollama wraz z wykorzystanym modelem językowym, bibliotekę LangGraph, technologie aplikacji klienckiej, interfejs TMDB API oraz Docker i Docker Compose.
+W rozdziale~3 opisano metodykę pracy i wykorzystane narzędzia: framework Django, bazę PostgreSQL z rozszerzeniem pgvector, Redis, środowisko Ollama wraz z wykorzystanym modelem językowym, bibliotekę LangGraph, technologie aplikacji klienckiej, interfejs TMDB API oraz Docker i Docker Compose.
 
-Rozdział~5 przedstawia projekt i implementację systemu: architekturę, model danych, katalog filmów i seriali, konta użytkowników, sposób ograniczania problemu zimnego startu, proces rekomendacji realizowany przez czterech agentów, rejestrowanie jego przebiegu, semantyczny profil gustu, interfejs programistyczny i interfejs użytkownika, zagadnienia bezpieczeństwa oraz sposób uruchomienia systemu. W rozdziale~6 omówiono przeprowadzone testy, przykładowe konwersacje z systemem oraz ograniczenia rozwiązania. Rozdział~7 zawiera podsumowanie, wnioski i kierunki dalszego rozwoju. Pracę zamykają streszczenie oraz wykaz literatury.
+Rozdział~4 przedstawia projekt i implementację systemu: wymagania funkcjonalne i niefunkcjonalne, architekturę, model danych, katalog filmów i seriali, konta użytkowników, sposób ograniczania problemu zimnego startu, proces rekomendacji realizowany przez czterech agentów, rejestrowanie jego przebiegu, semantyczny profil gustu, interfejs programistyczny i interfejs użytkownika, zagadnienia bezpieczeństwa oraz sposób uruchomienia systemu. W rozdziale~5 omówiono przeprowadzone testy, przykładowe konwersacje z systemem oraz ograniczenia rozwiązania. Rozdział~6 zawiera podsumowanie, wnioski i kierunki dalszego rozwoju. Pracę zamykają streszczenie oraz wykaz literatury.
