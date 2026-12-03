@@ -38,6 +38,7 @@ Celem pracy jest zaprojektowanie i implementacja platformy rekomendującej filmy
 
 \newpage \noindent System nie udostępnia samych filmów i seriali, a jego zadaniem jest wyłącznie pomoc w wyborze tytułu. Konfiguracja uruchomieniowa została przygotowana dla komputera wyposażonego w kartę graficzną AMD o mikroarchitekturze RDNA 4, z wykorzystaniem platformy ROCm. 
 
+Mimo że podstawowym sposobem korzystania z systemu jest uruchomienie go na komputerze użytkownika, aplikację przygotowano także do udostępnienia w internecie. Obsługuje ona wiele kont, a dane każdego użytkownika są dostępne wyłącznie dla niego. Ustawienia przeznaczone dla serwera publicznego, takie jak wyłączenie trybu diagnostycznego, lista dozwolonych domen, przekierowanie na szyfrowane połączenie HTTPS oraz zabezpieczenie plików cookie, włącza się za pomocą zmiennych środowiskowych, a aplikację obsługuje serwer Gunicorn przeznaczony do zastosowań produkcyjnych.
 \section{Struktura pracy}
 
 Praca składa się z sześciu rozdziałów. Po niniejszym wstępie, w rozdziale 2, przedstawiono podstawy teoretyczne: systemy rekomendacyjne, ze szczególnym uwzględnieniem filtrowania opartego na treści i problemu zimnego startu, duży model językowy, agentów opartych na takim modelu, reprezentacje wektorowe i wyszukiwanie semantyczne oraz zastosowanie dużego modelu językowego w systemie rekomendacyjnym.
