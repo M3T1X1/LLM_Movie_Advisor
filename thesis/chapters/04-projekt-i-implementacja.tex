@@ -33,11 +33,45 @@ Z doradcy można korzystać wyłącznie po zalogowaniu, ponieważ rekomendacje z
 
 Po zalogowaniu część kliencka pobiera jednym żądaniem dane potrzebne do odtworzenia stanu aplikacji: dane konta, preferencje, profil gustu, rozmowy wraz z wiadomościami i polecanymi tytułami oraz interakcje. Wszystkie zapytania interfejsu programistycznego są zawężane do zalogowanego użytkownika, więc nie ma on dostępu do rozmów ani interakcji innych osób. Rozmowy są przechowywane w bazie danych, dlatego po ponownym zalogowaniu użytkownik widzi całą ich historię. W panelu historii może rozpocząć nową rozmowę, wrócić do wcześniejszej, zmienić jej nazwę lub ją usunąć. Nowa rozmowa otrzymuje nazwę od pierwszej wysłanej wiadomości.
 
-Działania użytkownika dotyczące konkretnych tytułów są zapisywane jako interakcje. Na kartach tytułów w katalogu, w odpowiedzi doradcy i w oknie szczegółów znajdują się dwa przyciski: zapisanie tytułu na później i oznaczenie go jako obejrzanego. Ponowne kliknięcie cofa wybór i usuwa interakcję, a ten sam tytuł nie może zostać zapisany dwukrotnie. Interakcja powstaje także przy każdym otwarciu szczegółów tytułu. Tytuły zapisane na później zebrano w osobnym widoku, który pełni rolę listy do obejrzenia.
+Działania użytkownika dotyczące konkretnych tytułów są zapisywane jako interakcje. Na kartach tytułów w katalogu, w odpowiedzi doradcy i w oknie szczegółów znajdują się dwa przyciski: zapisanie tytułu na później i oznaczenie go jako obejrzanego (rysunki~\ref{fig:katalog} i~\ref{fig:szczegoly}). Ponowne kliknięcie cofa wybór i usuwa interakcję, a ten sam tytuł nie może zostać zapisany dwukrotnie. Interakcja powstaje także przy każdym otwarciu szczegółów tytułu. Tytuły zapisane na później zebrano w osobnym widoku, który pełni rolę listy do obejrzenia.
 
-Interakcje wpływają na kolejne rekomendacje. Tytuły oznaczone jako obejrzane są pomijane przy wyszukiwaniu kandydatów, a agent profilowania otrzymuje 20~ostatnich interakcji użytkownika wraz z tytułami, których dotyczyły. Na podstawie obejrzanych tytułów powstaje też widok analizy oglądania, pokazujący najczęściej oglądane gatunki, udział filmów i seriali oraz liczbę obejrzanych tytułów w ostatnich miesiącach. Widok trendów przedstawia natomiast zbiorcze statystyki rekomendacji wszystkich użytkowników z ostatniego dnia, tygodnia lub miesiąca, czyli najczęściej polecane gatunki i tytuły.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{katalog-karty.jpg}
+  \caption{Karty tytułów w katalogu z przyciskami zapisania na później i oznaczenia jako obejrzany}
+  \label{fig:katalog}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{szczegoly-tytulu.jpg}
+  \caption{Okno szczegółów tytułu}
+  \label{fig:szczegoly}
+\end{figure}
+
+Interakcje wpływają na kolejne rekomendacje. Tytuły oznaczone jako obejrzane są pomijane przy wyszukiwaniu kandydatów, a agent profilowania otrzymuje 20~ostatnich interakcji użytkownika wraz z tytułami, których dotyczyły. Na podstawie obejrzanych tytułów powstaje też widok analizy oglądania (rysunek~\ref{fig:analiza}), pokazujący najczęściej oglądane gatunki, udział filmów i seriali oraz liczbę obejrzanych tytułów w ostatnich miesiącach. Widok trendów przedstawia natomiast zbiorcze statystyki rekomendacji wszystkich użytkowników z ostatniego dnia, tygodnia lub miesiąca, czyli najczęściej polecane gatunki i tytuły.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{analiza-ogladania.png}
+  \caption{Widok analizy oglądania}
+  \label{fig:analiza}
+\end{figure}
 \section{Ograniczanie problemu zimnego startu}
 \label{sec:zimny-start-system}
+
+Nowe konto nie ma żadnych preferencji ani interakcji, dlatego przed pierwszą rozmową z doradcą użytkownik widzi zamiast okna rozmowy panel wyboru upodobań (rysunek~\ref{fig:upodobania}). Nie ocenia w nim konkretnych filmów, lecz wskazuje gatunki i cechy, co zajmuje kilka kliknięć i nie wymaga przypominania sobie obejrzanych tytułów. Lista gatunków pochodzi z katalogu i obejmuje tylko te, do których należy co najmniej jeden tytuł. Uzupełnia ją osiem cech dotyczących klimatu i sposobu oglądania: szybka akcja, mroczny klimat, humor, wątki romantyczne, skomplikowana fabuła, sceny drastyczne (\textit{gore}), krótkie seanse oraz seriale. Przy każdej pozycji znajdują się dwa przyciski, którymi użytkownik oznacza, że ją lubi albo jej nie lubi, a ponowne kliknięcie cofa wybór. Zapis jest możliwy po wybraniu co najmniej trzech pozycji, wśród których jest przynajmniej jedna lubiana i jedna nielubiana. Dzięki temu profil początkowy mówi zarówno o tym, czego szukać, jak i czego unikać.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\textwidth]{wybor-upodoban.png}
+  \caption{Panel wyboru upodobań z zaznaczonymi przykładowymi pozycjami}
+  \label{fig:upodobania}
+\end{figure}
+
+Te same warunki sprawdza serwer, więc nie da się ich obejść z pominięciem interfejsu użytkownika. Przyjmuje on od 3 do 50~pozycji i odrzuca powtórzenia oraz gatunki i cechy spoza udostępnionych list. Upodobania zapisuje się jednorazowo, a ich zmiana wymaga wcześniejszego wyczyszczenia w widoku profilu. Dopóki użytkownik nie ma zapisanych upodobań, serwer odrzuca jego prośby o rekomendację.
+
+Upodobania wpływają na rekomendacje już od pierwszej prośby. Pierwsze pięć lubianych pozycji jest dołączanych do tekstu zapytania, z którego powstaje osadzenie używane w wyszukiwaniu semantycznym, więc wyniki przesuwają się w stronę lubianych gatunków i cech. Nielubiane pozycje trafiają na listę cech do unikania, chyba że bieżąca prośba wprost o nie prosi, na przykład gdy osoba unikająca horrorów prosi o horror. Unikane gatunki są wykluczane w kodzie już przy wyszukiwaniu kandydatów, a kandydat, który mimo to ma taki gatunek, otrzymuje w rankingu zerową ocenę dopasowania. Cech, które nie są gatunkami katalogu, na przykład mrocznego klimatu, nie da się sprawdzić w ten sposób. Są one przekazywane agentom jako cechy do unikania i uwzględniane wyłącznie w ocenie dokonywanej przez model.
 \section{Proces rekomendacji}
 \label{sec:proces-rekomendacji}
 \subsection{Agent profilowania i kontekstu}
