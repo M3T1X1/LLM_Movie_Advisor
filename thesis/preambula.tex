@@ -13,6 +13,9 @@
 \setlength{\parindent}{1cm}
 \setlength{\emergencystretch}{3em}
 \raggedbottom
+\widowpenalty=10000
+\clubpenalty=10000
+\displaywidowpenalty=10000
 
 \usepackage{etoolbox}
 \makeatletter
@@ -35,6 +38,8 @@
 \counterwithout{figure}{chapter}
 \counterwithout{table}{chapter}
 \usepackage[section]{placeins}
+\usepackage{needspace}
+\pretocmd{\section}{\Needspace{8\baselineskip}}{}{\PackageError{preambula}{Nie udalo sie zabezpieczyc podrozdzialow przed dolem strony}{}}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}
