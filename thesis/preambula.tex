@@ -30,4 +30,10 @@
 \usepackage{enumitem}
 \setlist[itemize]{nosep, itemsep=6pt, leftmargin=*}
 
+\usepackage{caption}
+\captionsetup{font={footnotesize,it}, labelsep=period, justification=centering, skip=6pt}
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+\newcommand{\zrodlo}[1]{\par\vspace{2pt}{\centering\footnotesize\itshape Źródło: #1\par}}
+
 \pagestyle{plain}
