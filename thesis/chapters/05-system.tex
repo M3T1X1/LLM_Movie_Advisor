@@ -1,14 +1,15 @@
 \chapter{Projekt i implementacja systemu}
-\section{Wymagania funkcjonalne}
-\section{Wymagania niefunkcjonalne}
 \section{Architektura systemu}
+\label{sec:architektura}
+
+System składa się z trzech warstw. Pierwszą tworzy część kliencka działająca w przeglądarce, drugą część serwerowa oparta na Django, a trzecią usługi przechowujące dane i uruchamiające model: baza PostgreSQL, Redis i Ollama. Część kliencka nie łączy się bezpośrednio z żadną usługą trzeciej warstwy. Wszystkie dane pobiera i zapisuje przez interfejs programistyczny zwracający odpowiedzi w formacie JSON, a do każdego żądania dołącza plik cookie sesji, natomiast do żądań zmieniających dane także token CSRF.
+
+Część serwerowa jest jedną aplikacją podzieloną na moduły o rozdzielonych zadaniach. Moduł kont obsługuje rejestrację, logowanie i sesje użytkowników. Moduł \texttt{api} zawiera modele danych oraz widoki obsługujące katalog, rozmowy, interakcje z tytułami, preferencje i profil użytkownika. Proces rekomendacji wydzielono do osobnego pakietu, w którym każdy z czterech agentów ma własny plik, a osobne pliki opisują graf łączący agentów i zapis wyników rekomendacji w bazie. Komunikację z usługami zewnętrznymi zamknięto w pojedynczych modułach, takich jak klient Ollama i klient TMDB. Dzięki temu na przykład wszystkie zapytania do dużego modelu językowego przechodzą przez jednego klienta, w którym ustawia się parametry generowania i obsługuje błędy połączenia. Systemu nie podzielono na niezależne usługi, ponieważ działa on lokalnie na jednym komputerze, a wspólne modele danych upraszczają przekazywanie informacji między interfejsem programistycznym, agentami i zadaniami wykonywanymi w tle.
+
+Najważniejszą ścieżką w systemie jest obsługa prośby o rekomendację. Część kliencka wysyła treść wiadomości do interfejsu programistycznego w ramach wybranej rozmowy. Widok sprawdza najpierw długość wiadomości oraz to, czy nie zawiera ona próby wstrzykiwania poleceń lub prośby o dane wrażliwe. Następnie upewnia się, że użytkownik wybrał już swoje upodobania, a duży model językowy jest pobrany i dostępny w usłudze Ollama. Jeżeli któryś z tych warunków nie jest spełniony, użytkownik od razu otrzymuje komunikat, a agenci nie są uruchamiani. W przeciwnym razie w jednej transakcji zapisywane są wiadomość użytkownika, nowa prośba i przebieg rekomendacji, a z bazy odczytywane są historia rozmowy i tytuły polecone w niej wcześniej. Na tej podstawie uruchamiany jest graf agentów. Agenci odczytują katalog i dane użytkownika z bazy PostgreSQL, a do usługi Ollama wysyłają zapytania do dużego modelu językowego oraz prośbę o utworzenie osadzenia, które porównuje się z osadzeniami tytułów. Po zakończeniu pracy grafu zapisywani są kandydaci rozpatrzeni przez agenta rankingu, zarówno wybrani, jak i odrzuceni, oraz odpowiedź doradcy. Część kliencka otrzymuje w odpowiedzi wiadomość z rekomendowanymi tytułami i stan wykonania poszczególnych agentów. Cała rekomendacja powstaje w trakcie obsługi jednego żądania, więc nie jest potrzebna kolejka zadań ani osobny mechanizm powiadamiania części klienckiej o zakończeniu pracy. Jeżeli w trakcie pracy grafu wystąpi błąd, przebieg jest oznaczany w bazie jako nieudany, a użytkownik otrzymuje komunikat, na przykład o niedostępności lokalnego modelu.
+
+Niezależnie od obsługi żądań działają dwa procesy w tle, uruchamiane w osobnych kontenerach z tego samego kodu co aplikacja. Pierwszy cyklicznie pobiera nowe tytuły z TMDB do bazy PostgreSQL, a następnie generuje dla nich osadzenia za pomocą modelu osadzeń. Drugi co 10~sekund sprawdza, czy zmieniły się preferencje lub interakcje użytkownika, i w razie potrzeby przebudowuje jego semantyczny profil gustu z użyciem dużego modelu językowego. Oba procesy wymieniają dane z aplikacją wyłącznie przez wspólną bazę danych. Przykładowo aplikacja zapisuje oceny użytkownika, proces w tle odczytuje je i zapisuje gotowy profil, a agent profilowania korzysta z niego przy kolejnej prośbie. Dzięki temu czasochłonne operacje nie wydłużają oczekiwania na odpowiedź doradcy, a awaria procesu w tle nie przerywa działania aplikacji.
 \section{Model danych}
-\section{Katalog filmów i seriali}
-\subsection{Import i synchronizacja danych z TMDB}
-\subsection{Generowanie osadzeń wektorowych}
-\label{subsec:osadzenia}
-\subsection{Wyszukiwanie, filtrowanie i buforowanie}
-\label{subsec:wyszukiwanie}
 \section{Konta użytkowników i ich aktywność}
 \section{Ograniczanie problemu zimnego startu}
 \label{sec:zimny-start-system}
@@ -24,8 +25,6 @@
 \section{Rejestrowanie przebiegu rekomendacji}
 \label{sec:rejestrowanie}
 \section{Semantyczny profil gustu użytkownika}
-\section{Interfejs programistyczny}
-\section{Interfejs użytkownika}
 \section{Bezpieczeństwo}
 \label{sec:bezpieczenstwo}
 \section{Uruchomienie systemu}
