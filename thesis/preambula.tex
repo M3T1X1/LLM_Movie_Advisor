@@ -42,6 +42,13 @@
 \usepackage[section]{placeins}
 \usepackage{needspace}
 \pretocmd{\section}{\Needspace{8\baselineskip}}{}{\PackageError{preambula}{Nie udalo sie zabezpieczyc podrozdzialow przed dolem strony}{}}
+\pretocmd{\subsection}{\Needspace{6\baselineskip}}{}{\PackageError{preambula}{Nie udalo sie zabezpieczyc punktow przed dolem strony}{}}
+\usepackage{fvextra}
+\fvset{breaklines=true}
+\usepackage{newfloat}
+\DeclareFloatingEnvironment[name=Listing, placement=htbp, within=none]{listing}
+\captionsetup[listing]{position=top}
+\AtBeginEnvironment{listing}{\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}
 \renewcommand{\textfraction}{0.07}

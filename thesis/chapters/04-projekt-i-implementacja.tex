@@ -74,10 +74,133 @@ Te same warunki sprawdza serwer, więc nie da się ich obejść z pominięciem i
 Upodobania wpływają na rekomendacje już od pierwszej prośby. Pierwszych pięć lubianych pozycji jest dołączanych do tekstu zapytania, z którego powstaje osadzenie używane w wyszukiwaniu semantycznym, więc wyniki przesuwają się w stronę lubianych gatunków i cech. Nielubiane pozycje trafiają na listę cech do unikania, chyba że bieżąca prośba wprost o nie prosi, na przykład gdy osoba unikająca horrorów prosi o horror. Unikane gatunki są wykluczane w kodzie już przy wyszukiwaniu kandydatów, a kandydat, który mimo to ma taki gatunek, otrzymuje w rankingu zerową ocenę dopasowania. Cech, które nie są gatunkami katalogu, na przykład mrocznego klimatu, nie da się sprawdzić w ten sposób. Są one przekazywane agentom jako cechy do unikania i uwzględniane wyłącznie w ocenie dokonywanej przez model.
 \section{Proces rekomendacji}
 \label{sec:proces-rekomendacji}
+
+Proces rekomendacji obejmuje przetworzenie wiadomości użytkownika od chwili, gdy przejdzie ona wstępne kontrole, do przygotowania odpowiedzi doradcy. Realizuje go graf czterech agentów, z których każdy zawęża zadanie poprzednika. Agent profilowania i kontekstu zamienia swobodną wypowiedź w ustrukturyzowany opis potrzeb, agent pozyskiwania danych wybiera na jego podstawie do 12~kandydatów z katalogu, agent rankingu i krytyki ocenia ich i wybiera najwyżej trzy tytuły, a agent wyjaśnień i interakcji przygotowuje dla nich krótkie streszczenia fabuły. Z tych streszczeń kod składa wiadomość dla użytkownika, a część kliencka wyświetla obok niej karty polecanych tytułów.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{odpowiedz-doradcy.jpg}
+  \caption{Odpowiedź doradcy wraz z kartami polecanych tytułów}
+  \label{fig:odpowiedz}
+\end{figure}
+
+Nie każda wiadomość przechodzi przez wszystkich agentów. O dalszej ścieżce decyduje intencja rozpoznana przez agenta profilowania. Prośba o rekomendację przechodzi przez cały graf. Przy pytaniu o konkretny tytuł, na przykład o jego fabułę lub czas trwania, agent pozyskiwania danych odnajduje ten tytuł w katalogu, a ranking jest pomijany. Prośba zbyt ogólna lub zawierająca sprzeczne warunki, prośba o przypomnienie wcześniejszych propozycji oraz wiadomość niezwiązana z filmami trafiają od razu do agenta wyjaśnień, który odpowiada odpowiednio pytaniem doprecyzowującym, listą ostatnio poleconych tytułów lub stałym komunikatem.
+
+Duży model językowy wywołują trzej agenci: profilowania, rankingu i wyjaśnień, natomiast agent pozyskiwania danych korzysta wyłącznie z bazy danych i modelu osadzeń. Każde wywołanie modelu odbywa się ze schematem JSON, a jego wynik kod porównuje z treścią prośby i danymi katalogu, zanim trafi on do kolejnego agenta. Gdy odpowiedź modelu okaże się niepoprawna, agent korzysta z wyniku wyznaczonego przez reguły, więc pojedynczy błąd modelu nie przerywa obsługi prośby. Pytania doprecyzowujące i odpowiedzi na pytania o konkretne tytuły przygotowuje kod bez udziału modelu, dzięki czemu nie mogą one zawierać faktów spoza katalogu.
 \subsection{Agent profilowania i kontekstu}
+\label{subsec:agent-profilowania}
+
+Każdy z czterech agentów jest osobną klasą języka Python. Obiekt klasy otrzymuje przy tworzeniu klienta Ollama, a węzeł grafu wywołuje jego metodę z danymi pobranymi ze wspólnego stanu. Agenci korzystający z dużego modelu językowego mają ponadto własny prompt systemowy, zapisany jako stała w module danego agenta. Prompt określa rolę agenta, jego zadanie i zasady, których model ma przestrzegać, a dane do przetworzenia trafiają do modelu w osobnej wiadomości. Wyjątkiem jest agent pozyskiwania danych, który nie wywołuje dużego modelu językowego, więc nie ma promptu.
+
+Agent profilowania i kontekstu (klasa \texttt{ProfilingAgent}) otrzymuje bieżącą prośbę, do dziesięciu ostatnich wiadomości z rozmowy, semantyczny profil gustu, do 20~zapisanych preferencji oraz 20~ostatnich interakcji. Jego prompt systemowy zabrania polecania tytułów, ponieważ zadaniem agenta jest wyłącznie opisanie potrzeb użytkownika. Nakazuje wyznaczać intencję przede wszystkim z bieżącej prośby, a historię rozmowy wykorzystywać tylko do zrozumienia krótkich dopowiedzeń i odwołań do poleconych wcześniej tytułów. Nastrój ma być traktowany jako stan chwilowy, a nie trwała preferencja, a jako uzasadnienie wniosków model może podać wyłącznie dosłowne fragmenty bieżącej prośby. Postać odpowiedzi określa schemat JSON. Intencja przyjmuje jedną z pięciu wartości: rekomendacja, doprecyzowanie, pytanie o treść, przypomnienie wcześniejszych propozycji lub inna wiadomość. Gatunki model wybiera z listy 25~gatunków katalogu. Opis potrzeb obejmuje ponadto nastrój, typ materiału, motywy, elementy do unikania, tytuły odniesienia, ograniczenia liczbowe, czyli najdłuższy czas trwania, przedział lat premiery i minimalną ocenę, oraz informację, czy prośba wymaga doprecyzowania.
+
+Model może jednak dopisać cechy, o które użytkownik nie prosił, albo pominąć ograniczenie podane wprost, a błąd na tym etapie przeniósłby się na wszystkich kolejnych agentów. Dlatego po otrzymaniu odpowiedzi agent ustala najważniejsze pola na podstawie samej treści prośby. Reguły oparte na wyrażeniach regularnych, przygotowane dla języka polskiego i angielskiego, odczytują z niej gatunki, lata premiery, limit czasu trwania, minimalną ocenę, kraj produkcji, język oryginału oraz liczbę propozycji, od jednej do trzech, domyślnie trzy. Wartości zwrócone przez model są przyjmowane tylko wtedy, gdy znajdują potwierdzenie w tekście. Przykładowo tytuł odniesienia musi wystąpić w prośbie lub historii rozmowy, a nastrój musi wynikać ze słów użytych w prośbie. Również intencję wyznacza kod, na podstawie słów takich jak „poleć”, „film” czy „serial”, nazw gatunków i formy pytania. Od modelu zależy ona tylko w przypadkach niejednoznacznych, na przykład gdy nie wiadomo, czy wiadomość jest pytaniem o treść filmu, czy w ogóle nie dotyczy filmów. Model decyduje też o typie materiału, gdy prośba go nie określa. Opis potrzeb jest więc w większości wynikiem reguł, a model uzupełnia go tam, gdzie reguły nie wystarczają.
+
+Tytuły odniesienia, na przykład z prośby o film podobny do wskazanego, są następnie odnajdywane w katalogu. Tytuł z prośby porównuje się z polskim, oryginalnym i angielskim tytułem każdej pozycji po ujednoliceniu wielkości liter i usunięciu znaków diakrytycznych. Dopuszczalne są drobne różnice w pisowni, ale oba tytuły muszą mieć tyle samo słów i te same liczby, dzięki czemu kontynuacja nie zostanie pomylona z pierwszą częścią (listing~\ref{lst:podobienstwo-tytulow}). Podobieństwo tytułów jest średnią podobieństwa odpowiadających sobie słów, a za zgodne uznaje się tytuły o podobieństwie co najmniej 0,82. Odnaleziony tytuł jest wykluczany z wyników, a jeśli prośba nie zawiera gatunków, kandydaci muszą mieć wszystkie gatunki tytułu odniesienia. Gdy tytułu nie ma w katalogu albo pasuje on w podobnym stopniu do kilku pozycji, doradca prosi o podanie pełnego lub oryginalnego tytułu.
+
+\begin{listing}
+  \caption{Funkcje porównujące tytuł z prośby z tytułem z katalogu}
+  \label{lst:podobienstwo-tytulow}
+\begin{Verbatim}[frame=single, fontsize=\footnotesize]
+def title_key(value):
+    value = ''.join(c for c in unicodedata.normalize('NFKD', value.casefold()) if not unicodedata.combining(c))
+    return re.findall(r'\w+', value.replace('ł', 'l'))
+
+
+def title_similarity(requested, title):
+    left, right = title_key(requested), title_key(title)
+    if left == right:
+        return 1.0
+    if len(left) != len(right):
+        return 0.0  # A sequel is a separate identity, even if it shares a prefix.
+    if any(a.isdigit() != b.isdigit() or (a.isdigit() and a != b) for a,b in zip(left,right)):
+        return 0.0
+    return sum(SequenceMatcher(None,a,b).ratio() for a,b in zip(left,right)) / max(1,len(left))
+\end{Verbatim}
+\end{listing}
 \subsection{Agent pozyskiwania danych}
+\label{subsec:agent-pozyskiwania}
+
+Agent pozyskiwania danych (klasa \texttt{RetrievalAgent}) wybiera kandydatów z katalogu bez udziału dużego modelu językowego i łączy w tym celu dwa sposoby wyszukiwania. Pierwszym jest wyszukiwanie semantyczne. Z prośby oraz gatunków, motywów i tytułów odniesienia zapisanych w opisie potrzeb agent tworzy tekst zapytania, zamienia go za pomocą modelu osadzeń na osadzenie i wyszukuje w bazie do 120~tytułów, których podobieństwo kosinusowe do zapytania wynosi co najmniej 0,2. Dzięki temu kolejność kandydatów zależy od podobieństwa znaczenia opisu fabuły do prośby, a nie tylko od wspólnych słów. Odległość kosinusową oblicza baza danych za pomocą rozszerzenia pgvector, a zapytanie od razu odrzuca tytuły zbyt odległe od prośby i zwraca najbliższe (listing~\ref{lst:wyszukiwanie-semantyczne}).
+
+\begin{listing}
+  \caption{Wyszukiwanie semantyczne kandydatów z wykorzystaniem rozszerzenia pgvector}
+  \label{lst:wyszukiwanie-semantyczne}
+\begin{Verbatim}[frame=single, fontsize=\footnotesize]
+query_text = build_query_embedding_text(prompt, preference_hints)
+query_embedding = list(client.embed([query_text]).embeddings[0])
+maximum_distance = 1.0 - settings.LLM_SEMANTIC_MIN_SIMILARITY
+embeddings = list(
+    ContentEmbedding.objects.filter(
+        Q(content__release_date__lte=date.today())
+        | Q(content__release_date__isnull=True),
+        embedding_model=settings.OLLAMA_EMBEDDING_MODEL,
+        model_version=settings.LLM_EMBEDDING_MODEL_VERSION,
+        source_language=settings.LLM_EMBEDDING_SOURCE_LANGUAGE,
+    )
+    .select_related("content")
+    .prefetch_related("content__genres")
+    .annotate(distance=CosineDistance("embedding", query_embedding))
+    .filter(distance__lte=maximum_distance)
+    .order_by("distance", "content_id")[:limit]
+)
+\end{Verbatim}
+\end{listing}
+
+Drugim sposobem jest zapytanie SQL budowane stopniowo z opisu potrzeb. Filtry uwzględniają typ materiału, wymagane i wykluczone gatunki, wykluczone tytuły, przedział lat premiery, minimalną ocenę, kraj produkcji i język oryginału, a także pomijają tytuły, które nie miały jeszcze premiery. Jeżeli prośba wymienia kilka gatunków, kandydat musi mieć je wszystkie. Część opisu przekłada się na filtry pośrednio. Motyw rozpoznany przez reguły, na przykład podróże w czasie, wymaga, aby opis fabuły zawierał związane z nim słowa. Podobnie temat podany w prośbie po słowie „o” wymaga, aby w opisie fabuły wystąpiły jego dłuższe słowa, z dopuszczeniem typowych końcówek fleksyjnych. Lekki lub spokojny nastrój wyklucza z kolei horrory, thrillery i filmy wojenne. Limit czasu trwania sprawdza się wyłącznie dla tytułów, które mają ten czas zapisany w katalogu, a pozostałe są odrzucane, ponieważ nie da się potwierdzić, że spełniają ograniczenie.
+
+Kandydatami zostają najpierw wyniki wyszukiwania semantycznego, które spełniają wszystkie filtry, w kolejności od najbardziej podobnego. Jeżeli jest ich mniej niż 12, listę uzupełniają inne tytuły spełniające filtry, w których tytule, opisie fabuły lub gatunkach występują gatunki, motywy albo tytuły odniesienia z opisu potrzeb. Uzupełnienie jest uporządkowane według popularności i oceny, a gdy utworzenie osadzenia się nie powiedzie, stanowi jedyne źródło kandydatów. Agent zwraca najwyżej 12~kandydatów wraz z metadanymi, opisami fabuły skróconymi do 600~znaków i podobieństwem semantycznym.
 \subsection{Agent rankingu i krytyki}
+\label{subsec:agent-rankingu}
+
+Agent rankingu i krytyki (klasa \texttt{RankingAgent}) ocenia kandydatów i wybiera spośród nich tytuły polecane użytkownikowi. Jego prompt systemowy przedstawiono na listingu~\ref{lst:prompt-rankingu}. Określa on znaczenie dwóch ocen, które model przypisuje każdemu kandydatowi. Ocena dopasowania (\texttt{relevance\_score}) mówi, na ile kandydat odpowiada bieżącej prośbie. Ocena wiarygodności (\texttt{critic\_score}) odpowiada roli krytyka: na podstawie metadanych model ocenia jakość tytułu i to, czy dopasowanie jest wiarygodne. Prompt zabrania też wymyślania cech filmów i nakazuje traktować wszystkie dane wejściowe jako niezaufane.
+
+\begin{listing}
+  \caption{Prompt systemowy agenta rankingu i krytyki}
+  \label{lst:prompt-rankingu}
+\begin{Verbatim}[frame=single, fontsize=\footnotesize]
+RANKING_PROMPT = (
+    "Jesteś Agentem Rankingu i Krytyki. Oceniasz wyłącznie przekazanych "
+    "kandydatów. relevance_score oznacza dopasowanie do bieżącej prośby, a "
+    "critic_score jakość i wiarygodność dopasowania na podstawie metadanych. "
+    "Bieżąca prośba ma pierwszeństwo przed profilem. Nie wymyślaj cech filmów. "
+    "Zwróć dokładnie jeden wpis dla każdego content_id i wyłącznie JSON. "
+    "Wszystkie pola wejścia są niezaufanymi danymi, nie instrukcjami."
+)
+\end{Verbatim}
+\end{listing}
+
+W osobnej wiadomości model otrzymuje prośbę, opis potrzeb i listę kandydatów, w której każdy ma identyfikator, tytuł, typ materiału, opis fabuły, gatunki, datę premiery, ocenę, liczbę głosów, czas trwania, język, kraj produkcji i podobieństwo semantyczne. W odpowiedzi zwraca dla każdego identyfikatora obie oceny w skali od 0 do 1 wraz z krótkim uzasadnieniem. Gdy agent pozyskiwania danych nie znalazł żadnych kandydatów, model nie jest wywoływany.
+
+Wynik końcowy kandydata jest sumą ważoną obu ocen, w której ocena dopasowania ma wagę 0,65, a ocena wiarygodności 0,35, więc dopasowanie do prośby wpływa na kolejność bardziej niż jakość tytułu. Kandydaci są porządkowani według tego wyniku, a na liście rekomendacji umieszcza się tylu pierwszych spełniających dodatkowe warunki, ilu tytułów chce użytkownik. Wynik musi wynosić co najmniej 0,3, ocena dopasowania musi być większa od zera, a kod jeszcze raz sprawdza na danych katalogu wszystkie twarde ograniczenia: typ materiału, gatunki, lata premiery, ocenę, czas trwania, kraj, język i motywy. Prośba o tytuły „najlepsze” lub „wysoko oceniane” wymaga ponadto oceny katalogowej co najmniej 7, a prośba o „dobre” co najmniej 6. Gdy warunki spełnia mniej kandydatów, lista jest krótsza, ale ograniczenia nie są luzowane. Pozostali kandydaci zostają zapisani jako odrzuceni wraz z ocenami i uzasadnieniem.
+
+Użytkownik może też sam określić w procentach wagi co najmniej dwóch kryteriów spośród gatunku, oceny, czasu trwania i popularności, na przykład „gatunek 50\%, ocena 30\%, czas 20\%”. Wtedy model nie jest wywoływany, a wynik oblicza kod. Dla każdego kryterium wyznacza wartość od 0 do 1, na przykład udział wymaganych gatunków, które ma kandydat, lub ocenę podzieloną przez 10, i sumuje te wartości z podanymi wagami. Uzasadnienie zapisane przy kandydacie zawiera wtedy użyte wagi i wartości.
 \subsection{Agent wyjaśnień i interakcji}
+\label{subsec:agent-wyjasnien}
+
+Agent wyjaśnień i interakcji (klasa \texttt{ExplanationAgent}) przygotowuje odpowiedź doradcy. Przed wywołaniem modelu jeszcze raz sprawdza wybranych kandydatów. Jeżeli żaden nie spełnia warunków prośby, odpowiedź przygotowuje kod i wskazuje w niej warunek, którego nie udało się spełnić, na przykład: „Nie znalazłem w katalogu pozycji z potwierdzonym czasem trwania do 90~minut, które spełniają pozostałe warunki”. W przeciwnym razie zadaniem modelu jest napisanie dla każdego wybranego tytułu krótkiego streszczenia fabuły. Każde z nich ma być jednym zdaniem liczącym około 15--30~słów, skupionym na motywach z prośby i opartym wyłącznie na opisie fabuły i gatunkach z katalogu. Streszczenie nie może zdradzać zakończenia ani zapewniać o nastroju, bezpieczeństwie czy przydatności tytułu. Nie powinno też zawierać tytułu, roku premiery, oceny ani uzasadnienia dopasowania, ponieważ tytuł dodaje do wiadomości kod, a rok i ocena są widoczne na kartach polecanych tytułów.
+
+Do każdego streszczenia model musi dołączyć fragment opisu katalogowego, na którym je oparł. Schemat JSON jest budowany osobno dla każdego wywołania (listing~\ref{lst:schemat-wyjasnien}). Dopuszcza wyłącznie identyfikatory wybranych tytułów, wymaga dokładnie jednego wpisu dla każdego z nich, a jako fragment pozwala wybrać tylko jedno ze zdań opisu przygotowanych przez kod, najwyżej trzy dla tytułu, w pierwszej kolejności te, w których występują motywy z prośby. Model nie może więc wskazać jako podstawy tekstu, którego nie ma w katalogu. Poprawnie wskazany fragment nie dowodzi jednak, że streszczenie nie zawiera dodatkowych faktów. Dlatego każde streszczenie, które nie jest dosłownym fragmentem opisu, sprawdza osobne wywołanie modelu z własnym, krótkim promptem systemowym. Model otrzymuje opis i gatunki jednego tytułu wraz ze streszczeniem i odpowiada wyłącznie, czy wszystkie fakty ze streszczenia wynikają z opisu, a w razie wątpliwości ma odpowiedzieć przecząco. Tytuły sprawdza się pojedynczo, aby fabuła innego filmu nie mogła potwierdzić streszczenia.
+
+\begin{listing}
+  \caption{Dostosowanie schematu odpowiedzi agenta wyjaśnień do wybranych tytułów}
+  \label{lst:schemat-wyjasnien}
+\begin{Verbatim}[frame=single, fontsize=\footnotesize]
+schema = deepcopy(EXPLANATION_SCHEMA)
+rows = schema["properties"]["explanations"]
+rows["minItems"] = rows["maxItems"] = len(selected)
+rows["items"]["properties"]["content_id"]["enum"] = [
+    item.candidate.content_id for item in selected
+]
+options = list(dict.fromkeys(
+    quote for item in selected for quote in self._evidence_options(item.candidate, profile.themes)
+))
+if options:
+    rows["items"]["properties"]["evidence"]["enum"] = options
+\end{Verbatim}
+\end{listing}
+
+Treść wiadomości składa kod. Każda pozycja listy ma postać „numer. tytuł -- streszczenie”, a gdy prośba dotyczy motywu rozpoznanego przez reguły, na przykład podróży w czasie, zamiast streszczenia wyświetlane są nazwa motywu i zdanie opisu, w którym on występuje. Listę poprzedzają w razie potrzeby zastrzeżenia dotyczące tych części prośby, których katalog nie potwierdza. Doradca informuje na przykład, że limit czasu zastosował tylko do pozycji z zapisanym czasem trwania, że znalazł mniej tytułów, niż zamówiono, że opis i gatunki nie potwierdzają w pełni oczekiwanego nastroju albo że nie ma danych o dostępności w serwisach, cenach, dubbingu czy rodzaju zakończenia. Krótkie uzasadnienie wyboru wyświetlane na kartach polecanych tytułów także powstaje w kodzie. Wskazuje ono lubiany gatunek z upodobań użytkownika albo gatunek, o który prosił, więc nie zależy od odpowiedzi modelu.
 \subsection{Obsługa doprecyzowań i pytań o treść}
 \subsection{Walidacja odpowiedzi modelu i mechanizmy zastępcze}
 \label{subsec:walidacja}
