@@ -14,7 +14,7 @@ Z tego powodu głównym założeniem projektu stało się stworzenie systemu prz
 
 \section{Cel i zakres pracy}
 
-Celem pracy jest zaprojektowanie i implementacja platformy rekomendującej filmy i seriale z wykorzystaniem agentów opartych na dużym modelu językowym, przeznaczonej do lokalnego uruchomienia na komputerze użytkownika. Platforma ma umożliwiać opisanie w rozmowie prowadzonej w języku polskim, na co użytkownik ma ochotę, a w odpowiedzi przedstawiać propozycje tytułów wraz z krótkim wyjaśnieniem, dlaczego zostały wybrane. Rekomendacje mają uwzględniać zarówno bieżącą prośbę, w tym nastrój, motywy i ograniczenia, jak i długoterminowy gust wynikający z zadeklarowanych preferencji oraz ocen. System może proponować wyłącznie tytuły istniejące w lokalnym katalogu, dzięki czemu użytkownik nie otrzymuje propozycji filmów i seriali, które nie istnieją.
+Celem pracy jest zaprojektowanie i implementacja platformy rekomendującej filmy i seriale z wykorzystaniem agentów opartych na dużym modelu językowym, przeznaczonej do lokalnego uruchomienia na komputerze użytkownika. Platforma ma umożliwiać opisanie w rozmowie prowadzonej w języku polskim, na co użytkownik ma ochotę, a w odpowiedzi przedstawiać propozycje tytułów wraz z krótkim wyjaśnieniem, dlaczego zostały wybrane. Rekomendacje mają uwzględniać zarówno bieżącą prośbę, w tym nastrój, motywy i ograniczenia, jak i długoterminowy gust wynikający z zadeklarowanych preferencji oraz wcześniejszej aktywności użytkownika. System może proponować wyłącznie tytuły istniejące w lokalnym katalogu, dzięki czemu użytkownik nie otrzymuje propozycji filmów i seriali, które nie istnieją.
 
 \
 
@@ -25,15 +25,14 @@ Celem pracy jest zaprojektowanie i implementacja platformy rekomendującej filmy
 
 \begin{itemize}
   \item omówienie zagadnień teoretycznych związanych z systemami rekomendacyjnymi, dużym modelem językowym, agentami opartymi na takim modelu oraz wyszukiwaniem semantycznym;
-  \item sformułowanie wymagań funkcjonalnych i niefunkcjonalnych;
   \item przygotowanie katalogu filmów i seriali importowanego z TMDB do bazy PostgreSQL, wraz z cykliczną synchronizacją nowości i zapowiedzi oraz osadzeniami wektorowymi umożliwiającymi wyszukiwanie semantyczne;
-  \item obsługę kont użytkowników, ich preferencji, historii rozmów oraz interakcji z tytułami, takich jak polubienia, oceny, dodanie do listy do obejrzenia i oznaczenie jako obejrzane;
+  \item obsługę kont użytkowników, ich preferencji, historii rozmów oraz interakcji z tytułami, takich jak dodanie do listy do obejrzenia i oznaczenie jako obejrzane;
   \item ograniczenie problemu zimnego startu przez wybór upodobań przy pierwszym skorzystaniu z doradcy;
   \item implementację procesu rekomendacji złożonego z czterech agentów połączonych w graf: agenta profilowania i kontekstu, agenta pozyskiwania danych, agenta rankingu i krytyki oraz agenta wyjaśnień i interakcji, wraz z walidacją odpowiedzi modelu i mechanizmami zastępczymi;
-  \item automatyczną aktualizację semantycznego profilu gustu użytkownika na podstawie powtarzających się ocen;
+  \item budowę semantycznego profilu gustu użytkownika, aktualizowanego w tle po każdej zmianie danych, z których powstaje;
   \item opracowanie interfejsu programistycznego oraz interfejsu użytkownika w postaci aplikacji internetowej;
   \item przygotowanie wszystkich usług systemu do uruchomienia w kontenerach za pomocą Docker Compose;
-  \item testy jednostkowe i integracyjne, testy agentów z symulowanymi odpowiedziami modelu, testy aplikacji klienckiej oraz analizę przykładowych konwersacji z systemem.
+  \item testy jednostkowe i integracyjne, testy agentów z symulowanymi odpowiedziami modelu, testy części klienckiej oraz analizę przykładowych konwersacji z systemem.
 \end{itemize}
 
 \newpage \noindent System nie udostępnia samych filmów i seriali, a jego zadaniem jest wyłącznie pomoc w wyborze tytułu. Konfiguracja uruchomieniowa została przygotowana dla komputera wyposażonego w kartę graficzną AMD o mikroarchitekturze RDNA 4, z wykorzystaniem platformy ROCm. 
@@ -43,6 +42,6 @@ Mimo że podstawowym sposobem korzystania z systemu jest uruchomienie go na komp
 
 Praca składa się z sześciu rozdziałów. Po niniejszym wstępie, w rozdziale 2, przedstawiono podstawy teoretyczne: systemy rekomendacyjne, ze szczególnym uwzględnieniem filtrowania opartego na treści i problemu zimnego startu, duży model językowy, agentów opartych na takim modelu, reprezentacje wektorowe i wyszukiwanie semantyczne oraz zastosowanie dużego modelu językowego w systemie rekomendacyjnym.
 
-W rozdziale~3 opisano metodykę pracy i wykorzystane narzędzia: framework Django, bazę PostgreSQL z rozszerzeniem pgvector, Redis, środowisko Ollama wraz z wykorzystanym modelem językowym, bibliotekę LangGraph, technologie aplikacji klienckiej, interfejs TMDB API oraz Docker i Docker Compose.
+W rozdziale~3 opisano metodykę pracy i wykorzystane narzędzia: framework Django, bazę PostgreSQL z rozszerzeniem pgvector, Redis, środowisko Ollama wraz z wykorzystanym modelem językowym, bibliotekę LangGraph, technologie części klienckiej, interfejs TMDB API oraz Docker i Docker Compose.
 
-Rozdział~4 przedstawia projekt i implementację systemu: wymagania funkcjonalne i niefunkcjonalne, architekturę, model danych, katalog filmów i seriali, konta użytkowników, sposób ograniczania problemu zimnego startu, proces rekomendacji realizowany przez czterech agentów, rejestrowanie jego przebiegu, semantyczny profil gustu, interfejs programistyczny i interfejs użytkownika, zagadnienia bezpieczeństwa oraz sposób uruchomienia systemu. W rozdziale~5 omówiono przeprowadzone testy, przykładowe konwersacje z systemem oraz ograniczenia rozwiązania. Rozdział~6 zawiera podsumowanie, wnioski i kierunki dalszego rozwoju. Pracę zamykają streszczenie oraz wykaz literatury.
+Rozdział~4 przedstawia projekt i implementację systemu: architekturę, model danych, konta użytkowników i ich aktywność, sposób ograniczania problemu zimnego startu, proces rekomendacji realizowany przez czterech agentów, rejestrowanie jego przebiegu, semantyczny profil gustu oraz zagadnienia bezpieczeństwa. W rozdziale~5 omówiono przeprowadzone testy, przykładowe konwersacje z systemem oraz ograniczenia rozwiązania. Rozdział~6 zawiera podsumowanie, wnioski i kierunki dalszego rozwoju. Pracę zamykają streszczenie oraz wykaz literatury.
