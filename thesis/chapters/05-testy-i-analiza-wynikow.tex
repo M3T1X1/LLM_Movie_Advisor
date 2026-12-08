@@ -13,6 +13,37 @@ Testy integracyjne obejmują rejestrację, logowanie z tokenem CSRF i wylogowani
 
 Testy poleceń zarządzających sprawdzają przede wszystkim sytuacje, w których polecenie nie powinno zostać wykonane. Synchronizacja katalogu kończy się bez zmian, gdy blokadę trzyma inny proces, a nieprawidłowe limity są odrzucane jeszcze przed połączeniem z TMDB. Polecenie czyszczące bazę danych działa wyłącznie w trybie deweloperskim i dopiero po potwierdzeniu operacji, a serwer deweloperski nie zostaje uruchomiony, gdy w bazie brakuje tabel aplikacji lub testy zakończyły się niepowodzeniem.
 \section{Testy agentów z symulowanymi odpowiedziami modelu}
+\label{sec:testy-agentow}
+
+Testy agentów nie oceniają jakości odpowiedzi dużego modelu językowego, lecz sprawdzają kod, który przygotowuje zapytania do modelu i przetwarza jego odpowiedzi. Klient Ollama jest w nich zastępowany obiektem zastępczym, który na zapytanie do modelu zwraca przygotowaną w teście odpowiedź albo zgłasza błąd niedostępności usługi. Pozwala to odtworzyć sytuacje, które prawdziwy model powoduje rzadko i w nieprzewidywalnych momentach, takie jak niepoprawny JSON, ocena spoza zakresu, streszczenie z faktami spoza katalogu czy brak odpowiedzi. Oprócz wyniku agenta testy sprawdzają, czy i ile razy wywołano model oraz jakie źródło wyniku zapisał agent. Testów agentów jest ponad 400, a większość z nich to testy jednostkowe.
+
+Znaczną część testów zapisano w postaci tabel przypadków. Jedna funkcja testowa jest wykonywana dla każdego wiersza tabeli jako osobny test o własnej nazwie, więc niepowodzenie od razu wskazuje przypadek, którego dotyczy. Przykładowo tabela twardych ograniczeń ma 21~wierszy. Każdy z nich opisuje ograniczenie z prośby, na przykład gatunek, kraj produkcji, przedział lat lub limit czasu trwania, oraz kandydata, który go nie spełnia, również dlatego, że w katalogu brakuje potrzebnej wartości. Dla każdego wiersza sprawdzane jest, czy kod wykrywa naruszenie, czy agent rankingu odrzuca kandydata mimo najwyższych możliwych ocen modelu (listing~\ref{lst:test-ograniczen}) oraz czy agent wyjaśnień nie przywraca go do odpowiedzi. Podobna tabela 11~motywów, takich jak podróże w czasie, napad na bank czy samotność, zawiera dla każdego motywu opis fabuły, który go potwierdza, oraz opis o zbliżonym słownictwie, który go nie potwierdza, na przykład historię zegarmistrza naprawiającego zegarek przy motywie podróży w czasie. Symulowany model ocenia w tych testach drugi opis wyżej, a mimo to agent rankingu wybiera tytuł z potwierdzonym motywem.
+
+\begin{listing}
+  \caption{Test sprawdzający, że najwyższe oceny modelu nie omijają twardego ograniczenia}
+  \label{lst:test-ograniczen}
+\begin{Verbatim}[frame=single, fontsize=\footnotesize]
+@cases(CONSTRAINTS)
+def test_perfect_model_score_cannot_override_constraint(
+        self, constraints, changes, reason):
+    client = MagicMock(model='test')
+    client.chat.return_value = response({'scores': [{
+        'content_id': 1, 'relevance_score': 1, 'critic_score': 1,
+        'decision_reason': 'Idealnie pasuje.'}]})
+    result = RankingAgent(client).run(
+        'Poleć film', profile(themes=(), **constraints),
+        (replace(candidate(1), **changes),))
+    self.assertEqual(result.selected, ())
+\end{Verbatim}
+\end{listing}
+
+Testy agenta profilowania sprawdzają przede wszystkim, czy warunki podane wprost w prośbie zostaną zachowane mimo błędnej odpowiedzi modelu. Model zwraca w nich na przykład tekst, który nie jest obiektem JSON, obcięty obiekt, pustą tablicę albo poprawny obiekt bez liczby propozycji, a z prośby „Poleć dwa thrillery do 100 minut.” nadal muszą wynikać dwa tytuły, gatunek Thriller i limit 100~minut. Inne testy potwierdzają, że do opisu potrzeb nie trafiają gatunek spoza listy katalogu, tytuł odniesienia nieobecny w prośbie ani ograniczenie dopisane przez model oraz że język oryginału nie jest mylony z krajem produkcji, a liczba minut z liczbą propozycji. Prośby sprzeczne lub niemożliwe do spełnienia, na przykład „Poleć horror i nie może to być horror.”, muszą kończyć się pytaniem doprecyzowującym.
+
+W testach agentów rankingu i wyjaśnień model zwraca odpowiedzi celowo uszkodzone. Oceny w postaci wartości logicznej, tekstu, liczby ujemnej, nieskończoności lub wartości NaN są odrzucane, a oceny w skali od 0 do 10 sprowadzane do skali od 0 do 1. Gdy w odpowiedzi brakuje części kandydatów, drugie zapytanie musi obejmować tylko pominiętych. Dla agenta wyjaśnień przygotowano 17~rodzajów błędnych wpisów, między innymi z nieznanym identyfikatorem, fragmentem opisu nieobecnym w katalogu, kodem HTML, zapewnieniem o bezpieczeństwie dla dzieci albo informacją o polskim dubbingu. W każdym z tych przypadków agent wysyła dokładnie jedno ponowne zapytanie, a po drugiej nieudanej próbie wyświetla opis z katalogu i zapisuje oba błędy walidacji. Osobne testy sprawdzają, że fragment opisu nie może pochodzić z opisu innego polecanego tytułu, a przy niedostępności usługi Ollama opisem staje się zdanie, w którym występuje motyw z prośby.
+
+Na poziomie grafu metody agentów zastąpiono obiektami zastępczymi i sprawdzono kolejność ich wywołania oraz ścieżki warunkowe: prośba wymagająca doprecyzowania nie uruchamia agenta pozyskiwania danych, a pytanie o treść pomija ranking. Agent pozyskiwania danych nie korzysta z dużego modelu językowego, dlatego testowano go na bazie testowej z kilkoma wstawionymi tytułami. Testy potwierdzają między innymi, że tytuł oznaczony jako obejrzany nie wraca ani w tej samej, ani w nowej rozmowie, nawet gdy wyszukiwanie semantyczne wskaże go jako najbardziej podobny, oraz że prośba o kilka gatunków nie jest rozluźniana, gdy w katalogu istnieje tytuł mający je wszystkie. W teście punktu końcowego rekomendacji cały graf zastąpiono przygotowanym wynikiem i sprawdzono zapis pełnego przebiegu w bazie. Gdy graf zgłasza wyjątek, przebieg i wszyscy agenci muszą zostać oznaczeni jako nieudani, a w rozmowie zostaje tylko wiadomość użytkownika.
+
+Część błędów zauważonych podczas ręcznego przeglądu rozmów z doradcą zapisano jako testy, które odtwarzają daną prośbę, aby po poprawce błąd nie pojawił się ponownie. Przykładowo z prośby „Poleć koreański thriller, nie amerykański.” musi wynikać kraj produkcji Korea Południowa i wykluczenie Stanów Zjednoczonych, wzmianka o polskim dubbingu nie może zostać uznana za kraj produkcji, a w prośbie „Poleć komedię do 5 minut.” liczba 5 oznacza limit czasu trwania, a nie liczbę propozycji. Testy z symulowanymi odpowiedziami sprawdzają więc, że niezależnie od odpowiedzi modelu doradca nie poleci tytułu sprzecznego z prośbą ani nie wyświetli niezweryfikowanego opisu. Nie pokazują natomiast, czy rekomendacje są trafne, co można ocenić jedynie w rozmowach z działającym modelem.
 \section{Testy części klienckiej}
 \section{Przykładowe konwersacje z systemem}
 \section{Ograniczenia rozwiązania}
