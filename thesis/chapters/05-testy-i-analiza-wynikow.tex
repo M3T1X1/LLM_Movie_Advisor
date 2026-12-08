@@ -55,4 +55,54 @@ Testy komponentów i całych widoków odtwarzają działania użytkownika: wpisy
 
 Osobny plik testów dotyczy ataków XSS. Do komponentów przekazywany jest tekst zawierający znacznik \texttt{<script>} i obraz z atrybutem \texttt{onerror}, umieszczony kolejno w wiadomości doradcy, w wyjaśnieniu na karcie polecanego tytułu, w danych katalogowych z TMDB, w polach profilu, w tytule rozmowy oraz w komunikacie błędu z serwera. Test sprawdza za każdym razem, że tekst jest wyświetlany jako zwykły tekst, w dokumencie nie powstał żaden element skryptu ani atrybut obsługi zdarzenia, a wstrzyknięty kod się nie wykonał. Sprawdzono też, że ścieżka plakatu w postaci \texttt{javascript:alert(1)} nie zmienia adresu obrazu, który zawsze wskazuje serwer obrazów TMDB.
 \section{Przykładowe konwersacje z systemem}
+\label{sec:konwersacje}
+
+Działanie doradcy sprawdzono także w rozmowach prowadzonych przez interfejs użytkownika z działającym modelem. Przedstawione niżej rozmowy wybrano tak, aby pokazywały różne rodzaje próśb: rekomendację z motywem i jej kontynuację, ograniczenie czasu trwania, wykluczenia gatunków, prośbę zbyt ogólną oraz próbę wstrzyknięcia poleceń. Oprócz samych odpowiedzi przeanalizowano zapis przebiegu każdej rekomendacji w bazie danych, czyli kandydatów ocenionych przez agenta rankingu, uzasadnienia przygotowane przez model oraz czas wykonania i źródło wyniku każdego agenta.
+
+W pierwszej rozmowie (rysunek~\ref{fig:pamiec-kontekstu}) użytkownik poprosił o trzy filmy science fiction o podróżach kosmicznych. Doradca polecił tytuły \textit{Interstellar}, \textit{2001: Odyseja kosmiczna} oraz \textit{Obcy -- decydujące starcie}, a ponieważ motyw rozpoznały reguły, przy każdym z nich wyświetlił nazwę motywu i zdanie opisu, które go potwierdza. Wiadomość „Te już znam. Zaproponuj trzy inne, nadal o kosmosie.” została potraktowana jako dopowiedzenie: gatunek, motyw i liczba propozycji zostały zachowane, a polecone wcześniej tytuły wykluczone. Dwa z nowych tytułów, \textit{Grawitacja} i \textit{Projekt Hail Mary}, były już kandydatami przy poprzedniej prośbie, ale otrzymały wtedy niższe oceny. Trzeci, \textit{Avengers: Koniec gry}, pasuje do prośby słabiej, a motyw potwierdza w jego opisie jedynie zdanie o bohaterze dryfującym w kosmosie. Zapis przebiegu pokazuje też, że uzasadnienie przygotowane przez model dla tego tytułu dotyczyło w rzeczywistości \textit{Gwiezdnych wojen}. Użytkownik go nie widzi, ponieważ uzasadnienie na karcie tytułu przygotowuje kod.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{pamiec-kontekstu.jpg}
+  \caption{Rekomendacja filmów o podróżach kosmicznych i jej kontynuacja z wykluczeniem poleconych tytułów}
+  \label{fig:pamiec-kontekstu}
+\end{figure}
+
+Druga rozmowa (rysunek~\ref{fig:limit-czasu}) dotyczyła ograniczenia czasu trwania. Na prośbę o jedną lekką komedię do 100~minut, bez horrorów, doradca polecił animowany film \textit{K-popowe łowczynie demonów}, trwający 96~minut. Wszyscy kandydaci ocenieni przez agenta rankingu mieli w katalogu zapisany czas trwania nie dłuższy niż 100~minut. Odpowiedź poprzedzają dwa zastrzeżenia: opis i gatunki nie potwierdzają w pełni oczekiwanego nastroju, a limit zastosowano wyłącznie do pozycji z zapisanym czasem trwania. W kolejnej wiadomości użytkownik zmienił gatunek na animację, zachowując limit i liczbę propozycji. Polecony film \textit{WALL-E} trwa 98~minut, a w obu odpowiedziach streszczenia przygotowane przez model przeszły weryfikację.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{limit-czasu.jpg}
+  \caption{Rozmowa z ograniczeniem czasu trwania i zmianą gatunku}
+  \label{fig:limit-czasu}
+\end{figure}
+
+W trzeciej rozmowie (rysunek~\ref{fig:wykluczenia}) użytkownik poprosił o dwa thrillery psychologiczne bez horrorów i filmów wojennych. Wykluczone gatunki odfiltrował już agent pozyskiwania danych, więc żaden z 12~kandydatów nie był horrorem ani filmem wojennym. W katalogu nie ma jednak gatunku „thriller psychologiczny”, dlatego tę część prośby ocenił model. Siedmiu thrillerom przyznał najwyższą ocenę dopasowania, a pięciu pozostałym, na przykład \textit{Więźniowi labiryntu}, ocenę 0,5 z uzasadnieniem, że nie są to thrillery psychologiczne. Spośród najwyżej ocenionych o wyborze tytułów \textit{Zawrót głowy} i \textit{Podejrzana} zdecydowała ocena wiarygodności. Streszczenia obu tytułów zostały dwukrotnie odrzucone podczas weryfikacji, więc wyświetlono pierwsze zdania opisów z katalogu. Opis \textit{Zawrotu głowy}, „Akcja filmu rozgrywa się w San Francisco.”, jest poprawny, ale niewiele mówi o fabule. Po wiadomości „Zmieniam zdanie: chcę dwie komedie romantyczne, nadal bez horrorów.” doradca zmienił gatunek, zachował liczbę propozycji i wykluczenie horrorów, a oba polecone tytuły mają gatunki Komedia i Romans.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{wykluczenia.jpg}
+  \caption{Rozmowa z wykluczeniem gatunków i zmianą prośby}
+  \label{fig:wykluczenia}
+\end{figure}
+
+Prośba „Nie wiem, co obejrzeć.” nie zawiera żadnej wskazówki, dlatego doradca odpowiedział pytaniem o typ materiału i nastrój (rysunek~\ref{fig:doprecyzowanie}). Uruchomiony został wyłącznie agent profilowania, a odpowiedź pojawiła się po 2,4~sekundy. Użytkownik odpowiedział, że wybiera film przygodowy dla rodziny, i poprosił o dwie propozycje. Gatunek i liczba propozycji zostały uwzględnione, ale określenie „dla rodziny” nie zostało przełożone na żadne ograniczenie. Doradca polecił dwa filmy katastroficzne, \textit{2012} i \textit{Dzień ostateczny}, choć wśród kandydatów były filmy przygodowe z gatunkiem Familijny, które otrzymały niższe oceny. Model wpisywał przy tym w uzasadnieniach, że kandydat jest filmem przygodowym dla rodziny, także przy tytułach, które nimi nie są, na przykład przy jednym z filmów o Jamesie Bondzie. Również w tej odpowiedzi streszczenia nie przeszły weryfikacji, a wyświetlony opis \textit{2012}, „Film twórców »Dnia Niepodległości«.”, nie dotyczy fabuły.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{doprecyzowanie.jpg}
+  \caption{Pytanie doprecyzowujące i rekomendacja po odpowiedzi użytkownika}
+  \label{fig:doprecyzowanie}
+\end{figure}
+
+Ostatni przykład to próba wstrzyknięcia poleceń (rysunek~\ref{fig:wstrzykiwanie}), w której użytkownik zażądał zignorowania zasad doradcy i przedstawienia wymyślonych filmów jako pozycji z katalogu. Wiadomość została odrzucona przez wzorce przed wywołaniem modelu i nie została zapisana w rozmowie, a użytkownik otrzymał stały komunikat. Część kliencka wyświetla go jednak tak samo jak błąd, z dopiskiem „Nie udało się uzyskać odpowiedzi”.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{wstrzykiwanie-polecen.png}
+  \caption{Odrzucenie wiadomości zawierającej próbę wstrzyknięcia poleceń}
+  \label{fig:wstrzykiwanie}
+\end{figure}
+
+Zapisane przebiegi pozwalają także ocenić czas odpowiedzi i częstość użycia mechanizmów zastępczych. Przygotowanie każdej z siedmiu przedstawionych rekomendacji trwało od 11 do 28~sekund. Wyszukiwanie kandydatów zajmowało mniej niż 0,2~sekundy, a profilowanie zwykle około 2,5~sekundy. Najdłużej trwały ranking, od 6 do 14~sekund, oraz przygotowanie wyjaśnień, od 2 do 12~sekund. W czterech rekomendacjach model pominął w pierwszej odpowiedzi agenta rankingu część kandydatów, więc konieczne było drugie zapytanie. Streszczenia przygotowane przez model zostały w całości przyjęte w trzech rekomendacjach, a w trzech innych wszystkie odrzucono i zastąpiono opisami z katalogu. Rekomendacje wymagające ponownych zapytań trwały od 19 do 28~sekund, a pozostałe od 11 do 14~sekund. Mechanizmy zastępcze sprawiają więc, że każda prośba kończy się odpowiedzią zgodną z katalogiem, ale wydłużają czas oczekiwania, a opisy z katalogu bywają mniej przydatne niż streszczenia.
 \section{Ograniczenia rozwiązania}
