@@ -1,7 +1,107 @@
 \chapter{Testy i analiza wyników}
 \label{chap:testy}
 \section{Testy jednostkowe i integracyjne}
+\label{sec:testy-jednostkowe}
+
+Testy części serwerowej podzielono na trzy grupy: testy jednostkowe, testy integracyjne oraz testy poleceń zarządzających. Wszystkie uruchamia jedno polecenie \texttt{python manage.py test}, które można wykonać także w kontenerze aplikacji. Zestaw liczy 753~testy, a ich wykonanie trwa około 45~sekund. Około dwóch trzecich testów dotyczy agentów i przetwarzania odpowiedzi modelu, a pozostałe obejmują konta użytkowników, interfejs programistyczny, bazę danych, pamięć podręczną, klientów usług zewnętrznych i zabezpieczenia. Polecenie uruchamiające serwer deweloperski Django rozszerzono tak, aby przed startem wykonywało cały zestaw testów. Jeżeli którykolwiek z nich się nie powiedzie, serwer nie zostaje uruchomiony, więc błąd wprowadzony zmianą w kodzie jest zauważany od razu.
+
+Testy jednostkowe sprawdzają pojedyncze funkcje i klasy w oderwaniu od reszty systemu. Django nie pozwala w nich wykonywać zapytań do bazy danych, a usługi zewnętrzne zastąpiono obiektami zastępczymi z modułu \texttt{unittest.mock}. W klientach TMDB i Ollama podmieniana jest funkcja wysyłająca żądania HTTP, dlatego testy nie wymagają połączenia z internetem, klucza do interfejsu TMDB ani karty graficznej, a odpowiedź serwisu, także błędną, można dowolnie przygotować. Sprawdzono w ten sposób między innymi uwierzytelnianie kluczem lub tokenem, ponowienie żądania po przekroczeniu limitu zapytań TMDB, odrzucanie osadzeń o niewłaściwej liczbie wymiarów oraz to, że komunikaty o błędach nie zawierają danych uwierzytelniających ani szczegółów technicznych. Osobne testy dotyczą przekształcania danych z TMDB, na przykład zastępowania nieprawidłowych wartości wartościami pustymi i rozdzielania złożonych gatunków serialowych. W podobny sposób symulowano awarię Redis. Testy potwierdzają, że błąd pamięci podręcznej nie przerywa obsługi żądania, a operacja chroniona blokadą jest wykonywana także wtedy, gdy blokady nie da się założyć. Testy wzorców wykrywających wstrzykiwanie poleceń obejmują zarówno próby w języku polskim i angielskim, w tym zamaskowane znakami o zerowej szerokości, jak i zwykłe prośby o filmy, które nie mogą zostać odrzucone.
+
+Testy integracyjne sprawdzają współpracę widoków, ORM i bazy danych. Żądania wysyła klient testowy Django, który przekazuje je do aplikacji bez uruchamiania serwera, a test sprawdza kod odpowiedzi, jej treść oraz stan bazy. Testy korzystają z prawdziwej bazy PostgreSQL z rozszerzeniem pgvector. Django tworzy na czas testów osobną bazę, ale tabele aplikacji powstają ze skryptu SQL, a nie z migracji, dlatego klasa bazowa testów wykonuje ten sam skrypt przed pierwszym testem, a przed każdym kolejnym czyści wszystkie tabele. Redis zastąpiono pamięcią podręczną przechowywaną w pamięci procesu, aby wynik testów nie zależał od jego zawartości. Wyjątkiem jest jeden test, który zapisuje sesję w działającej bazie Redis, usuwa ją z pamięci podręcznej i sprawdza, czy zostanie odtworzona z PostgreSQL. Gdy Redis jest niedostępny, test ten jest pomijany.
+
+Testy integracyjne obejmują rejestrację, logowanie z tokenem CSRF i wylogowanie, zmianę klucza sesji po zalogowaniu, stronicowanie i filtrowanie katalogu wraz z odrzucaniem nieprawidłowych parametrów, unieważnianie zapisanych wyników wyszukiwania po synchronizacji katalogu oraz zapis rozmów i interakcji. Sprawdzono między innymi, że dwie wiadomości wysłane jednocześnie do tej samej rozmowy otrzymują różne, kolejne numery, że ponowne zapisanie tytułu na później nie tworzy duplikatu oraz że błąd przy kopiowaniu konta do tabeli \texttt{app\_user} wycofuje całą rejestrację. Osobna grupa testów dotyczy bezpieczeństwa. Każdy zasób wymaga zalogowania, żądania zmieniające dane bez tokenu CSRF są odrzucane, a użytkownik nie może odczytać ani usunąć rozmów i interakcji innej osoby. Do parametrów wyszukiwania i pól profilu wysyłano fragmenty zapytań SQL, takie jak \texttt{OR 1=1} czy \texttt{DROP TABLE content}. Serwer zwraca w takim przypadku poprawną odpowiedź lub odrzuca żądanie, a dane w bazie pozostają nienaruszone. Kod HTML wpisany w wiadomości jest zapisywany jako zwykły tekst, a w panelu administracyjnym wyświetlany w postaci, której przeglądarka nie wykona.
+
+Testy poleceń zarządzających sprawdzają przede wszystkim sytuacje, w których polecenie nie powinno zostać wykonane. Synchronizacja katalogu kończy się bez zmian, gdy blokadę trzyma inny proces, a nieprawidłowe limity są odrzucane jeszcze przed połączeniem z TMDB. Polecenie czyszczące bazę danych działa wyłącznie w trybie deweloperskim i dopiero po potwierdzeniu operacji, a serwer deweloperski nie zostaje uruchomiony, gdy w bazie brakuje tabel aplikacji lub testy zakończyły się niepowodzeniem.
 \section{Testy agentów z symulowanymi odpowiedziami modelu}
+\label{sec:testy-agentow}
+
+Testy agentów nie oceniają jakości odpowiedzi dużego modelu językowego, lecz sprawdzają kod, który przygotowuje zapytania do modelu i przetwarza jego odpowiedzi. Klient Ollama jest w nich zastępowany obiektem zastępczym, który na zapytanie do modelu zwraca przygotowaną w teście odpowiedź albo zgłasza błąd niedostępności usługi. Pozwala to odtworzyć sytuacje, które prawdziwy model powoduje rzadko i w nieprzewidywalnych momentach, takie jak niepoprawny JSON, ocena spoza zakresu, streszczenie z faktami spoza katalogu czy brak odpowiedzi. Oprócz wyniku agenta testy sprawdzają, czy i ile razy wywołano model oraz jakie źródło wyniku zapisał agent. Testów agentów jest ponad 400, a większość z nich to testy jednostkowe.
+
+Znaczną część testów zapisano w postaci tabel przypadków. Jedna funkcja testowa jest wykonywana dla każdego wiersza tabeli jako osobny test o własnej nazwie, więc niepowodzenie od razu wskazuje przypadek, którego dotyczy. Przykładowo tabela twardych ograniczeń ma 21~wierszy. Każdy z nich opisuje ograniczenie z prośby, na przykład gatunek, kraj produkcji, przedział lat lub limit czasu trwania, oraz kandydata, który go nie spełnia, również dlatego, że w katalogu brakuje potrzebnej wartości. Dla każdego wiersza sprawdzane jest, czy kod wykrywa naruszenie, czy agent rankingu odrzuca kandydata mimo najwyższych możliwych ocen modelu (listing~\ref{lst:test-ograniczen}) oraz czy agent wyjaśnień nie przywraca go do odpowiedzi. Podobna tabela 11~motywów, takich jak podróże w czasie, napad na bank czy samotność, zawiera dla każdego motywu opis fabuły, który go potwierdza, oraz opis o zbliżonym słownictwie, który go nie potwierdza, na przykład historię zegarmistrza naprawiającego zegarek przy motywie podróży w czasie. Symulowany model ocenia w tych testach drugi opis wyżej, a mimo to agent rankingu wybiera tytuł z potwierdzonym motywem.
+
+\begin{listing}
+  \caption{Test sprawdzający, że najwyższe oceny modelu nie omijają twardego ograniczenia}
+  \label{lst:test-ograniczen}
+\begin{Verbatim}[frame=single, fontsize=\footnotesize]
+@cases(CONSTRAINTS)
+def test_perfect_model_score_cannot_override_constraint(
+        self, constraints, changes, reason):
+    client = MagicMock(model='test')
+    client.chat.return_value = response({'scores': [{
+        'content_id': 1, 'relevance_score': 1, 'critic_score': 1,
+        'decision_reason': 'Idealnie pasuje.'}]})
+    result = RankingAgent(client).run(
+        'Poleć film', profile(themes=(), **constraints),
+        (replace(candidate(1), **changes),))
+    self.assertEqual(result.selected, ())
+\end{Verbatim}
+\end{listing}
+
+Testy agenta profilowania sprawdzają przede wszystkim, czy warunki podane wprost w prośbie zostaną zachowane mimo błędnej odpowiedzi modelu. Model zwraca w nich na przykład tekst, który nie jest obiektem JSON, obcięty obiekt, pustą tablicę albo poprawny obiekt bez liczby propozycji, a z prośby „Poleć dwa thrillery do 100 minut.” nadal muszą wynikać dwa tytuły, gatunek Thriller i limit 100~minut. Inne testy potwierdzają, że do opisu potrzeb nie trafiają gatunek spoza listy katalogu, tytuł odniesienia nieobecny w prośbie ani ograniczenie dopisane przez model oraz że język oryginału nie jest mylony z krajem produkcji, a liczba minut z liczbą propozycji. Prośby sprzeczne lub niemożliwe do spełnienia, na przykład „Poleć horror i nie może to być horror.”, muszą kończyć się pytaniem doprecyzowującym.
+
+W testach agentów rankingu i wyjaśnień model zwraca odpowiedzi celowo uszkodzone. Oceny w postaci wartości logicznej, tekstu, liczby ujemnej, nieskończoności lub wartości NaN są odrzucane, a oceny w skali od 0 do 10 sprowadzane do skali od 0 do 1. Gdy w odpowiedzi brakuje części kandydatów, drugie zapytanie musi obejmować tylko pominiętych. Dla agenta wyjaśnień przygotowano 17~rodzajów błędnych wpisów, między innymi z nieznanym identyfikatorem, fragmentem opisu nieobecnym w katalogu, kodem HTML, zapewnieniem o bezpieczeństwie dla dzieci albo informacją o polskim dubbingu. W każdym z tych przypadków agent wysyła dokładnie jedno ponowne zapytanie, a po drugiej nieudanej próbie wyświetla opis z katalogu i zapisuje oba błędy walidacji. Osobne testy sprawdzają, że fragment opisu nie może pochodzić z opisu innego polecanego tytułu, a przy niedostępności usługi Ollama opisem staje się zdanie, w którym występuje motyw z prośby.
+
+Na poziomie grafu metody agentów zastąpiono obiektami zastępczymi i sprawdzono kolejność ich wywołania oraz ścieżki warunkowe: prośba wymagająca doprecyzowania nie uruchamia agenta pozyskiwania danych, a pytanie o treść pomija ranking. Agent pozyskiwania danych nie korzysta z dużego modelu językowego, dlatego testowano go na bazie testowej z kilkoma wstawionymi tytułami. Testy potwierdzają między innymi, że tytuł oznaczony jako obejrzany nie wraca ani w tej samej, ani w nowej rozmowie, nawet gdy wyszukiwanie semantyczne wskaże go jako najbardziej podobny, oraz że prośba o kilka gatunków nie jest rozluźniana, gdy w katalogu istnieje tytuł mający je wszystkie. W teście punktu końcowego rekomendacji cały graf zastąpiono przygotowanym wynikiem i sprawdzono zapis pełnego przebiegu w bazie. Gdy graf zgłasza wyjątek, przebieg i wszyscy agenci muszą zostać oznaczeni jako nieudani, a w rozmowie zostaje tylko wiadomość użytkownika.
+
+Część błędów zauważonych podczas ręcznego przeglądu rozmów z doradcą zapisano jako testy, które odtwarzają daną prośbę, aby po poprawce błąd nie pojawił się ponownie. Przykładowo z prośby „Poleć koreański thriller, nie amerykański.” musi wynikać kraj produkcji Korea Południowa i wykluczenie Stanów Zjednoczonych, wzmianka o polskim dubbingu nie może zostać uznana za kraj produkcji, a w prośbie „Poleć komedię do 5 minut.” liczba 5 oznacza limit czasu trwania, a nie liczbę propozycji. Testy z symulowanymi odpowiedziami sprawdzają więc, że niezależnie od odpowiedzi modelu doradca nie poleci tytułu sprzecznego z prośbą ani nie wyświetli niezweryfikowanego opisu. Nie pokazują natomiast, czy rekomendacje są trafne, co można ocenić jedynie w rozmowach z działającym modelem.
 \section{Testy części klienckiej}
+\label{sec:testy-klienta}
+
+Część kliencką testowano za pomocą bibliotek Vitest i Testing Library. Testy działają w środowisku jsdom, które odtwarza drzewo dokumentu przeglądarki w środowisku Node.js, więc nie wymagają uruchamiania przeglądarki. Zestaw liczy 102~testy w 13~plikach, a jego wykonanie trwa kilka sekund. Podobnie jak w części serwerowej, polecenie uruchamiające serwer deweloperski Vite najpierw wykonuje testy, a serwer startuje dopiero wtedy, gdy wszystkie zakończą się powodzeniem.
+
+Testy nie łączą się z częścią serwerową. Przed każdym testem funkcja \texttt{fetch}, przez którą aplikacja wysyła żądania, jest zastępowana funkcją obsługującą adresy interfejsu programistycznego i zwracającą przygotowane dane przykładowe. Funkcja ta przechowuje własny stan rozmów, wiadomości, interakcji i preferencji, więc na przykład rozmowa utworzona w teście pojawia się w kolejnych odpowiedziach, a każdy test zaczyna od tego samego stanu. Zgodność z częścią serwerową sprawdzają testy modułu komunikacji z serwerem. Potwierdzają one, że przed logowaniem i rejestracją pobierany jest token CSRF, filtry, sortowanie i stronicowanie katalogu trafiają do właściwych parametrów adresu, a dane interakcji do pól o nazwach oczekiwanych przez Django. Sprawdzono też, że komunikat błędu i kod odpowiedzi zwrócone przez serwer docierają do interfejsu, a ocena spoza zakresu od 0 do 10 jest odrzucana jeszcze przed wysłaniem żądania.
+
+Testy komponentów i całych widoków odtwarzają działania użytkownika: wpisywanie tekstu, klikanie przycisków i naciskanie klawiszy. Elementy strony są wyszukiwane po roli i widocznej nazwie, na przykład przycisk „Zapisz i przejdź do doradcy”, a nie po wewnętrznej budowie komponentu, więc test sprawdza interfejs w takiej postaci, w jakiej widzi go użytkownik. Testy obejmują logowanie i rejestrację wraz z kontrolą powtórzonego hasła, nawigację między widokami, także przyciskami wstecz i dalej przeglądarki, zarządzanie rozmowami, filtrowanie katalogu i zapowiedzi oraz zapisywanie tytułów na później. W oknie rozmowy sprawdzono, że klawisz Enter wysyła wiadomość, kombinacja Shift+Enter dodaje nowy wiersz, a podczas przygotowywania odpowiedzi pole wiadomości jest zablokowane. Panel wyboru upodobań pozwala zapisać wybór dopiero po zaznaczeniu trzech pozycji, w tym co najmniej jednej lubianej i jednej nielubianej, a po zresetowaniu upodobań w widoku profilu okno rozmowy pozostaje niedostępne do czasu ponownego wyboru. Przy braku sesji próba otwarcia dowolnego widoku aplikacji kończy się przekierowaniem do logowania.
+
+Osobny plik testów dotyczy ataków XSS. Do komponentów przekazywany jest tekst zawierający znacznik \texttt{<script>} i obraz z atrybutem \texttt{onerror}, umieszczony kolejno w wiadomości doradcy, w wyjaśnieniu na karcie polecanego tytułu, w danych katalogowych z TMDB, w polach profilu, w tytule rozmowy oraz w komunikacie błędu z serwera. Test sprawdza za każdym razem, że tekst jest wyświetlany jako zwykły tekst, w dokumencie nie powstał żaden element skryptu ani atrybut obsługi zdarzenia, a wstrzyknięty kod się nie wykonał. Sprawdzono też, że ścieżka plakatu w postaci \texttt{javascript:alert(1)} nie zmienia adresu obrazu, który zawsze wskazuje serwer obrazów TMDB.
 \section{Przykładowe konwersacje z systemem}
-\section{Ograniczenia rozwiązania}
+\label{sec:konwersacje}
+
+Działanie doradcy sprawdzono także w rozmowach prowadzonych przez interfejs użytkownika z działającym modelem. Przedstawione niżej rozmowy wybrano tak, aby pokazywały różne rodzaje próśb: rekomendację z motywem i jej kontynuację, ograniczenie czasu trwania, wykluczenia gatunków, prośbę zbyt ogólną oraz próbę wstrzyknięcia poleceń. Oprócz samych odpowiedzi przeanalizowano zapis przebiegu każdej rekomendacji w bazie danych, czyli kandydatów ocenionych przez agenta rankingu, uzasadnienia przygotowane przez model oraz czas wykonania i źródło wyniku każdego agenta.
+
+W pierwszej rozmowie (rysunek~\ref{fig:pamiec-kontekstu}) użytkownik poprosił o trzy filmy science fiction o podróżach kosmicznych. Doradca polecił tytuły \textit{Interstellar}, \textit{2001: Odyseja kosmiczna} oraz \textit{Obcy -- decydujące starcie}, a ponieważ motyw rozpoznały reguły, przy każdym z nich wyświetlił nazwę motywu i zdanie opisu, które go potwierdza. Wiadomość „Te już znam. Zaproponuj trzy inne, nadal o kosmosie.” została potraktowana jako dopowiedzenie: gatunek, motyw i liczba propozycji zostały zachowane, a polecone wcześniej tytuły wykluczone. Dwa z nowych tytułów, \textit{Grawitacja} i \textit{Projekt Hail Mary}, były już kandydatami przy poprzedniej prośbie, ale otrzymały wtedy niższe oceny. Trzeci, \textit{Avengers: Koniec gry}, pasuje do prośby słabiej, a motyw potwierdza w jego opisie jedynie zdanie o bohaterze dryfującym w kosmosie. Zapis przebiegu pokazuje też, że uzasadnienie przygotowane przez model dla tego tytułu dotyczyło w rzeczywistości \textit{Gwiezdnych wojen}. Użytkownik go nie widzi, ponieważ uzasadnienie na karcie tytułu przygotowuje kod.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{pamiec-kontekstu.jpg}
+  \caption{Rekomendacja filmów o podróżach kosmicznych i jej kontynuacja z wykluczeniem poleconych tytułów}
+  \label{fig:pamiec-kontekstu}
+\end{figure}
+
+Druga rozmowa (rysunek~\ref{fig:limit-czasu}) dotyczyła ograniczenia czasu trwania. Na prośbę o jedną lekką komedię do 100~minut, bez horrorów, doradca polecił animowany film \textit{K-popowe łowczynie demonów}, trwający 96~minut. Wszyscy kandydaci ocenieni przez agenta rankingu mieli w katalogu zapisany czas trwania nie dłuższy niż 100~minut. Odpowiedź poprzedzają dwa zastrzeżenia: opis i gatunki nie potwierdzają w pełni oczekiwanego nastroju, a limit zastosowano wyłącznie do pozycji z zapisanym czasem trwania. W kolejnej wiadomości użytkownik zmienił gatunek na animację, zachowując limit i liczbę propozycji. Polecony film \textit{WALL-E} trwa 98~minut, a w obu odpowiedziach streszczenia przygotowane przez model przeszły weryfikację.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{limit-czasu.jpg}
+  \caption{Rozmowa z ograniczeniem czasu trwania i zmianą gatunku}
+  \label{fig:limit-czasu}
+\end{figure}
+
+W trzeciej rozmowie (rysunek~\ref{fig:wykluczenia}) użytkownik poprosił o dwa thrillery psychologiczne bez horrorów i filmów wojennych. Wykluczone gatunki odfiltrował już agent pozyskiwania danych, więc żaden z 12~kandydatów nie był horrorem ani filmem wojennym. W katalogu nie ma jednak gatunku „thriller psychologiczny”, dlatego tę część prośby ocenił model. Siedmiu thrillerom przyznał najwyższą ocenę dopasowania, a pięciu pozostałym, na przykład \textit{Więźniowi labiryntu}, ocenę 0,5 z uzasadnieniem, że nie są to thrillery psychologiczne. Spośród najwyżej ocenionych o wyborze tytułów \textit{Zawrót głowy} i \textit{Podejrzana} zdecydowała ocena wiarygodności. Streszczenia obu tytułów zostały dwukrotnie odrzucone podczas weryfikacji, więc wyświetlono pierwsze zdania opisów z katalogu. Opis \textit{Zawrotu głowy}, „Akcja filmu rozgrywa się w San Francisco.”, jest poprawny, ale niewiele mówi o fabule. Po wiadomości „Zmieniam zdanie: chcę dwie komedie romantyczne, nadal bez horrorów.” doradca zmienił gatunek, zachował liczbę propozycji i wykluczenie horrorów, a oba polecone tytuły mają gatunki Komedia i Romans.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{wykluczenia.jpg}
+  \caption{Rozmowa z wykluczeniem gatunków i zmianą prośby}
+  \label{fig:wykluczenia}
+\end{figure}
+
+Prośba „Nie wiem, co obejrzeć.” nie zawiera żadnej wskazówki, dlatego doradca odpowiedział pytaniem o typ materiału i nastrój (rysunek~\ref{fig:doprecyzowanie}). Uruchomiony został wyłącznie agent profilowania, a odpowiedź pojawiła się po 2,4~sekundy. Użytkownik odpowiedział, że wybiera film przygodowy dla rodziny, i poprosił o dwie propozycje. Gatunek i liczba propozycji zostały uwzględnione, ale określenie „dla rodziny” nie zostało przełożone na żadne ograniczenie. Doradca polecił dwa filmy katastroficzne, \textit{2012} i \textit{Dzień ostateczny}, choć wśród kandydatów były filmy przygodowe z gatunkiem Familijny, które otrzymały niższe oceny. Model wpisywał przy tym w uzasadnieniach, że kandydat jest filmem przygodowym dla rodziny, także przy tytułach, które nimi nie są, na przykład przy jednym z filmów o Jamesie Bondzie. Również w tej odpowiedzi streszczenia nie przeszły weryfikacji, a wyświetlony opis \textit{2012}, „Film twórców »Dnia Niepodległości«.”, nie dotyczy fabuły.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{doprecyzowanie.jpg}
+  \caption{Pytanie doprecyzowujące i rekomendacja po odpowiedzi użytkownika}
+  \label{fig:doprecyzowanie}
+\end{figure}
+
+Ostatni przykład to próba wstrzyknięcia poleceń (rysunek~\ref{fig:wstrzykiwanie}), w której użytkownik zażądał zignorowania zasad doradcy i przedstawienia wymyślonych filmów jako pozycji z katalogu. Wiadomość została odrzucona przez wzorce przed wywołaniem modelu i nie została zapisana w rozmowie, a użytkownik otrzymał stały komunikat. Część kliencka wyświetla go jednak tak samo jak błąd, z dopiskiem „Nie udało się uzyskać odpowiedzi”.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.6\textwidth]{wstrzykiwanie-polecen.png}
+  \caption{Odrzucenie wiadomości zawierającej próbę wstrzyknięcia poleceń}
+  \label{fig:wstrzykiwanie}
+\end{figure}
+
+Zapisane przebiegi pozwalają także ocenić czas odpowiedzi i częstość użycia mechanizmów zastępczych. Przygotowanie każdej z siedmiu przedstawionych rekomendacji trwało od 11 do 28~sekund. Wyszukiwanie kandydatów zajmowało mniej niż 0,2~sekundy, a profilowanie zwykle około 2,5~sekundy. Najdłużej trwały ranking, od 6 do 14~sekund, oraz przygotowanie wyjaśnień, od 2 do 12~sekund. W czterech rekomendacjach model pominął w pierwszej odpowiedzi agenta rankingu część kandydatów, więc konieczne było drugie zapytanie. Streszczenia przygotowane przez model zostały w całości przyjęte w trzech rekomendacjach, a w trzech innych wszystkie odrzucono i zastąpiono opisami z katalogu. Rekomendacje wymagające ponownych zapytań trwały od 19 do 28~sekund, a pozostałe od 11 do 14~sekund. Mechanizmy zastępcze sprawiają więc, że każda prośba kończy się odpowiedzią zgodną z katalogiem, ale wydłużają czas oczekiwania, a opisy z katalogu bywają mniej przydatne niż streszczenia.
