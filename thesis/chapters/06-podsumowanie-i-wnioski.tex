@@ -1,4 +1,13 @@
 \chapter{Podsumowanie i wnioski}
 \section{Podsumowanie}
+\label{sec:podsumowanie}
+
+Celem pracy było zaprojektowanie i implementacja platformy rekomendującej filmy i seriale z wykorzystaniem agentów opartych na dużym modelu językowym, przeznaczonej do lokalnego uruchomienia na komputerze użytkownika. Cel ten został zrealizowany. Powstała aplikacja internetowa, w której użytkownik opisuje w rozmowie po polsku, na co ma ochotę, a doradca odpowiada propozycjami tytułów z lokalnego katalogu wraz z krótkim opisem i uzasadnieniem wyboru. Duży model językowy działa na komputerze użytkownika, więc treść rozmów i dane o upodobaniach nie są przesyłane do zewnętrznego dostawcy.
+
+Podstawą systemu jest katalog filmów i seriali importowany z TMDB do bazy PostgreSQL i cyklicznie uzupełniany o nowości i zapowiedzi, wraz z osadzeniami wektorowymi umożliwiającymi wyszukiwanie semantyczne. Wokół niego zbudowano obsługę kont użytkowników, historii rozmów i interakcji z tytułami oraz widoki katalogu, zapowiedzi, trendów i analizy oglądania. Problem zimnego startu ograniczono wyborem upodobań przy pierwszym skorzystaniu z doradcy, a długoterminowy gust użytkownika opisuje semantyczny profil, przebudowywany w tle po zmianie preferencji lub interakcji.
+
+Najważniejszą częścią systemu jest proces rekomendacji realizowany przez czterech agentów połączonych w graf. Agent profilowania zamienia prośbę w ustrukturyzowany opis potrzeb, agent pozyskiwania danych wybiera kandydatów z katalogu, agent rankingu ocenia ich i wybiera najlepiej dopasowanych, a agent wyjaśnień przygotowuje odpowiedź. Odpowiedzi modelu są sprawdzane przez kod, zanim trafią do kolejnego agenta, a w razie błędu agenci korzystają z wyników wyznaczonych przez reguły, ocen obliczonych wzorem lub opisów z katalogu. Przebieg każdej rekomendacji jest zapisywany w bazie danych, co pozwala odtworzyć, jak powstała. System zabezpieczono również przed typowymi zagrożeniami aplikacji internetowych oraz przed próbami wstrzykiwania poleceń.
+
+Wszystkie usługi systemu działają w kontenerach uruchamianych za pomocą Docker Compose, więc uruchomienie doradcy na innym komputerze nie wymaga ręcznej instalacji poszczególnych składników. Poprawność działania sprawdzają 753~testy części serwerowej, w tym ponad 400 testów agentów z symulowanymi odpowiedziami modelu, oraz 102~testy części klienckiej. Rozmowy przeprowadzone z działającym modelem potwierdziły, że doradca uwzględnia gatunki, liczbę propozycji, limit czasu trwania i wykluczenia, zachowuje kontekst przy kolejnych prośbach w rozmowie i odrzuca próby wstrzykiwania poleceń.
 \section{Wnioski}
 \section{Kierunki dalszego rozwoju}
