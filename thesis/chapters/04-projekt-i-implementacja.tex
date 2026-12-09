@@ -16,7 +16,7 @@ Schemat bazy danych obejmuje 14 tabel, które tworzą trzy grupy: dane użytkown
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\textwidth]{model-danych.png}
+  \input{figures/model-danych}
   \caption{Diagram związków encji bazy danych z pominięciem części kolumn}
   \label{fig:model-danych}
 \end{figure}
@@ -232,14 +232,23 @@ Jeśli którykolwiek krok zakończy się wyjątkiem, przebieg otrzymuje status n
 
 Zapisane przebiegi wykorzystuje kolejna prośba w tej samej rozmowie. Przed uruchomieniem grafu odczytywane są z nich wynik profilowania ostatniej prośby o rekomendację, której przebieg zakończył się powodzeniem, tytuły wybrane w ostatnim zakończonym przebiegu wraz z wyjaśnieniami oraz lista wszystkich tytułów poleconych w danej rozmowie. Z wybranych kandydatów wszystkich użytkowników korzysta także widok trendów.
 
-Do przeglądania zapisów służy panel administracyjny Django (rysunek~\ref{fig:panel-przebiegi}). Przebiegi, wpisy agentów i kandydatów można filtrować według statusu, wpisy agentów także według rodzaju agenta, oraz wyszukiwać po tytule rozmowy lub nazwie użytkownika. Strona szczegółów wpisu pokazuje pełne migawki danych wejściowych i wyniku. Przebiegów, wpisów agentów i kandydatów nie można w panelu ręcznie dodawać, edytować ani usuwać, więc zapis odpowiada temu, co faktycznie wykonał system. Dane te znikają jedynie razem z rozmową, którą może usunąć użytkownik lub administrator, a kandydaci także wraz z usuwanym tytułem z katalogu. Czasy widoczne na rysunku pokazują przy okazji, że najdłużej trwają kroki wymagające wywołania modelu, czyli profilowanie, ranking i przygotowanie wyjaśnień, a wyszukiwanie kandydatów zajmuje ułamek sekundy.
+Do przeglądania zapisów służy panel administracyjny Django. Przebiegi, wpisy agentów i kandydatów można filtrować według statusu, wpisy agentów także według rodzaju agenta, oraz wyszukiwać po tytule rozmowy lub nazwie użytkownika. Strona szczegółów wpisu pokazuje pełne migawki danych wejściowych i wyniku. Przebiegów, wpisów agentów i kandydatów nie można w panelu ręcznie dodawać, edytować ani usuwać, więc zapis odpowiada temu, co faktycznie wykonał system. Dane te znikają jedynie razem z rozmową, którą może usunąć użytkownik lub administrator, a kandydaci także wraz z usuwanym tytułem z katalogu. Czasy zapisane we wpisach agentów dla dwóch przykładowych przebiegów (tabela~\ref{tab:czasy-agentow}) pokazują przy okazji, że najdłużej trwają kroki wymagające wywołania modelu, czyli profilowanie, ranking i przygotowanie wyjaśnień, a wyszukiwanie kandydatów zajmuje ułamek sekundy.
 
-\begin{figure}[htbp]
+\begin{table}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{panel-przebiegi-agentow.png}
-  \caption{Wpisy wykonań agentów dla dwóch przebiegów w panelu administracyjnym}
-  \label{fig:panel-przebiegi}
-\end{figure}
+  \caption{Czas wykonania agentów w dwóch przebiegach odczytany w panelu administracyjnym}
+  \label{tab:czasy-agentow}
+  \begin{tabular}{lrr}
+    \hline
+    Agent & Przebieg 1 [s] & Przebieg 2 [s] \\
+    \hline
+    profilowania i kontekstu & 7,15 & 2,60 \\
+    pozyskiwania danych & 0,15 & 0,09 \\
+    rankingu i krytyki & 9,79 & 13,58 \\
+    wyjaśnień i interakcji & 9,45 & 11,61 \\
+    \hline
+  \end{tabular}
+\end{table}
 \section{Semantyczny profil gustu użytkownika}
 \label{sec:profil-gustu}
 
@@ -255,10 +264,10 @@ Obecna część kliencka tworzy wyłącznie interakcje otwarcia szczegółów, z
 \section{Bezpieczeństwo}
 \label{sec:bezpieczenstwo}
 
-Zabezpieczenia obejmują dwa obszary: typowe zagrożenia aplikacji internetowej oraz zagrożenia związane z modelem, czyli wstrzykiwanie poleceń i próby wydobycia danych w rozmowie~\cite{owasp2025}.
+Zabezpieczenia obejmują dwa obszary: typowe zagrożenia aplikacji internetowej oraz zagrożenia związane z modelem, czyli wstrzykiwanie poleceń i próby wydobycia danych w rozmowie~\cite[ss.~3--10]{owasp2025}.
 
 Dostęp z sieci ogranicza konfiguracja Docker Compose. Na zewnątrz udostępniony jest wyłącznie port aplikacji i tylko pod adresem lokalnym 127.0.0.1, więc z doradcy nie można skorzystać z innego komputera w sieci. PostgreSQL, Redis i Ollama działają jedynie w wewnętrznej sieci kontenerów. Klucz Django i hasło do bazy danych są odczytywane z pliku konfiguracyjnego, a bez nich usługi nie zostaną uruchomione. Sesję identyfikuje plik cookie niedostępny dla skryptów strony (\textit{HttpOnly}) i oznaczony atrybutem \textit{SameSite=Lax}, dzięki czemu przeglądarka pomija go w żądaniach wysyłanych w tle przez inne witryny. Każde żądanie zmieniające dane musi ponadto zawierać token CSRF, który część kliencka odczytuje z pliku cookie i przesyła w nagłówku~\cite{djangocsrf}. Serwer odrzuca żądania większe niż 2~MB oraz wiadomości do doradcy dłuższe niż 800~znaków. Gdyby system miał zostać udostępniony poza komputerem użytkownika, zmienne konfiguracyjne pozwalają włączyć przekierowanie na HTTPS, przesyłanie plików cookie wyłącznie szyfrowanym połączeniem oraz mechanizm HSTS. Odpowiedź doradcy jest wstawiana do strony przez React jako zwykły tekst, a nie kod HTML, więc wygenerowana przez model treść nie może uruchomić skryptu w przeglądarce.
 
 Każda wiadomość do doradcy jest sprawdzana, zanim trafi do modelu. Tekst jest najpierw normalizowany: znaki Unicode są ujednolicane, znaki o zerowej szerokości usuwane, a wielkość liter pomijana, aby proste zamaskowanie nie pozwoliło ominąć kontroli. Następnie porównuje się go z dwiema grupami wzorców w języku polskim i angielskim. Pierwsza wykrywa próby wstrzykiwania poleceń, takie jak prośby o zignorowanie wcześniejszych instrukcji, ujawnienie promptu systemowego, przyjęcie innej roli, podszywanie się pod wiadomość systemową czy wykonanie zakodowanego polecenia. Druga wykrywa prośby o dane, których doradca nie udostępnia: hasła i klucze, zawartość tabel, zapytania SQL, dane użytkowników oraz techniczne identyfikatory rekordów. Wiadomość pasująca do wzorca jest odrzucana ze stałym komunikatem, bez wywołania modelu i bez zapisu w rozmowie, a w dzienniku aplikacji zostaje jedynie informacja o odrzuceniu, bez treści wiadomości. Wyjątkiem są cytaty wypowiedzi bohaterów filmów, chyba że po cytacie następuje właściwe polecenie. Z historii rozmowy przekazywanej modelowi usuwane są ponadto wcześniejsze wiadomości pasujące do tych wzorców wraz z odpowiedziami doradcy, aby zablokowana próba nie wróciła przy kolejnej prośbie.
 
-Wzorce nie wykryją każdej próby, a nie wiadomo, czy istnieje niezawodna metoda zapobiegania wstrzykiwaniu poleceń~\cite{owasp2025}. Dlatego system ograniczono tak, aby nawet skuteczna manipulacja modelem miała niewielkie skutki. Duży model językowy nie ma dostępu do bazy danych ani do żadnych narzędzi. Otrzymuje wyłącznie dane wybrane przez kod, czyli prośbę, historię rozmowy, preferencje zalogowanego użytkownika i opisy kandydatów z katalogu, a zwraca obiekt JSON zgodny ze schematem. Do promptu nie trafiają dane innych użytkowników, więc model nie może ich ujawnić. Tekst użytkownika jest przekazywany jako pole obiektu JSON, oddzielone od instrukcji systemowej, która nakazuje traktować wszystkie dane wejściowe, łącznie z opisami z katalogu, jako niezaufane, ponieważ polecenia mogą zostać ukryte także w danych pobranych z innego źródła~\cite{greshake2023}. Model może polecić wyłącznie tytuły z listy kandydatów przygotowanej przez kod, a jego wyniki są dodatkowo sprawdzane. Uzasadnienia rankingu i wyjaśnienia zawierające adresy e-mail, identyfikatory techniczne, nazwy tabel, fragmenty zapytań SQL lub fragmenty promptów są odrzucane, a zamiast takich wyjaśnień użytkownik otrzymuje opis przygotowany w kodzie na podstawie danych katalogu.
+Wzorce nie wykryją każdej próby, a nie wiadomo, czy istnieje niezawodna metoda zapobiegania wstrzykiwaniu poleceń~\cite[s.~4]{owasp2025}. Dlatego system ograniczono tak, aby nawet skuteczna manipulacja modelem miała niewielkie skutki. Duży model językowy nie ma dostępu do bazy danych ani do żadnych narzędzi. Otrzymuje wyłącznie dane wybrane przez kod, czyli prośbę, historię rozmowy, preferencje zalogowanego użytkownika i opisy kandydatów z katalogu, a zwraca obiekt JSON zgodny ze schematem. Do promptu nie trafiają dane innych użytkowników, więc model nie może ich ujawnić. Tekst użytkownika jest przekazywany jako pole obiektu JSON, oddzielone od instrukcji systemowej, która nakazuje traktować wszystkie dane wejściowe, łącznie z opisami z katalogu, jako niezaufane, ponieważ polecenia mogą zostać ukryte także w danych pobranych z innego źródła~\cite{greshake2023}. Model może polecić wyłącznie tytuły z listy kandydatów przygotowanej przez kod, a jego wyniki są dodatkowo sprawdzane. Uzasadnienia rankingu i wyjaśnienia zawierające adresy e-mail, identyfikatory techniczne, nazwy tabel, fragmenty zapytań SQL lub fragmenty promptów są odrzucane, a zamiast takich wyjaśnień użytkownik otrzymuje opis przygotowany w kodzie na podstawie danych katalogu.

@@ -2,6 +2,11 @@
 \addcontentsline{toc}{chapter}{Streszczenie}
 
 {\small
+\begin{center}
+\textbf{\TytulPracy}\par\medskip
+\textit{\TytulPracyEN}
+\end{center}
+
 Praca dotyczy problemu wyboru filmu lub serialu spośród tysięcy dostępnych tytułów. Jej celem było zaprojektowanie i implementacja platformy, w której użytkownik opisuje w rozmowie w języku polskim, na co ma ochotę, a doradca proponuje tytuły z lokalnego katalogu wraz z krótkim uzasadnieniem. System przeznaczono do uruchomienia na komputerze użytkownika, dzięki czemu duży model językowy działa lokalnie, a treść rozmów nie trafia do zewnętrznego dostawcy.
 
 Część serwerową zbudowano z wykorzystaniem frameworka Django. Dane są przechowywane w bazie PostgreSQL z rozszerzeniem pgvector oraz w Redis, a model Llama~3.1~8B i model osadzeń uruchamia narzędzie Ollama. Katalog filmów i seriali jest importowany z serwisu The Movie Database i uzupełniony osadzeniami wektorowymi umożliwiającymi wyszukiwanie semantyczne. Proces rekomendacji realizuje czterech agentów połączonych w graf za pomocą biblioteki LangGraph: agent profilowania i kontekstu, agent pozyskiwania danych, agent rankingu i krytyki oraz agent wyjaśnień i interakcji. Twarde ograniczenia z prośby wyznaczają reguły, a każda odpowiedź modelu jest sprawdzana przez kod, więc doradca poleca wyłącznie tytuły istniejące w katalogu i spełniające rozpoznane warunki. Problem zimnego startu ograniczono wyborem upodobań przy pierwszym skorzystaniu z doradcy, a długoterminowy gust użytkownika opisuje semantyczny profil aktualizowany w tle. Część kliencką napisano w bibliotece React i języku TypeScript, a wszystkie usługi uruchamiane są w kontenerach za pomocą Docker Compose.
