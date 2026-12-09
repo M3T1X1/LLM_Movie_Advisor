@@ -1,0 +1,96 @@
+\begin{tikzpicture}[
+  x=1pt, y=1pt,
+  erline/.style={line width=0.5pt},
+  erhead/.style={anchor=north west, minimum width=117pt, minimum height=14pt,
+    inner sep=0pt, fill=gray!15, font=\footnotesize\bfseries,
+    text height=7pt, text depth=2pt},
+  errow/.style={anchor=north west, minimum width=117pt, minimum height=13pt,
+    inner xsep=2pt, inner ysep=0pt, text width=113pt, align=left,
+    font=\footnotesize, text height=7pt, text depth=2pt},
+  pics/zeromany/.style={code={
+    \draw[erline] (0pt,3pt) -- (5pt,0pt) -- (0pt,-3pt);
+    \draw[erline, fill=white] (7.3pt,0pt) circle[radius=2pt];}},
+  pics/mandone/.style={code={
+    \draw[erline] (2.5pt,3pt) -- (2.5pt,-3pt) (5pt,3pt) -- (5pt,-3pt);}},
+  pics/zeroone/.style={code={
+    \draw[erline] (2.5pt,3pt) -- (2.5pt,-3pt);
+    \draw[erline, fill=white] (6.3pt,0pt) circle[radius=2pt];}},
+]
+\def\pk#1{\textbf{\underline{#1}}}
+\def\fk#1{\textit{#1}}
+\def\erentity#1#2#3#4#5{%
+  \node[erhead] (#1) at (#2,-#3) {#4};
+  \foreach \ky/\nm [count=\i] in {#5} {
+    \node[errow] (#1-\i) at (#2,{-#3-14-13*(\i-1)}) {\makebox[27pt][l]{\textbf{\ky}}\nm};
+    \xdef\erlast{\i}
+  }
+  \draw[erline] (#1.north west) rectangle (#1-\erlast.south east);
+  \draw[erline] (#1.south west) -- (#1.south east);
+}
+
+\erentity{up}{0}{0}{user\_profile}{{PK,FK}/\pk{user\_id},/semantic\_summary,/version}
+\erentity{pref}{0}{77}{user\_preference}{PK/\pk{id},FK/\fk{user\_id},/preference\_type,/preference\_value,/polarity}
+\erentity{au}{0}{180}{app\_user}{PK/\pk{id},UK/email,UK/username}
+\erentity{conv}{0}{257}{conversation}{PK/\pk{id},FK/\fk{user\_id},/title}
+\erentity{msg}{0}{334}{message}{PK/\pk{id},FK/\fk{conversation\_id},/role,/content,/sequence\_no}
+
+\erentity{inter}{148}{77}{interaction}{PK/\pk{id},FK/\fk{user\_id},FK/\fk{content\_id},FK/\fk{source\_candidate\_id},/interaction\_type,/rating}
+\erentity{ae}{148}{193}{agent\_execution}{PK/\pk{id},FK/\fk{run\_id},/agent\_type,/status,/duration\_ms}
+\erentity{rr}{148}{296}{recommendation\_run}{PK/\pk{id},FK/\fk{request\_id},/status,/graph\_version,/model\_name}
+\erentity{rq}{148}{399}{recommendation\_request}{PK/\pk{id},FK/\fk{conversation\_id},FK/\fk{trigger\_message\_id},/extracted\_context,/constraints}
+
+\erentity{content}{296}{0}{content}{PK/\pk{id},/tmdb\_id,/media\_type,/title,/overview,/metadata}
+\erentity{rc}{296}{116}{run\_candidate}{PK/\pk{id},FK/\fk{run\_id},FK/\fk{content\_id},/relevance\_score,/critic\_score,/final\_score,/status,/final\_rank}
+\erentity{ce}{296}{258}{content\_embedding}{PK/\pk{id},FK/\fk{content\_id},/embedding,/embedding\_model,/model\_version}
+\erentity{cg}{296}{361}{content\_genre}{{PK,FK}/\pk{content\_id},{PK,FK}/\pk{genre\_id}}
+\erentity{genre}{296}{425}{genre}{PK/\pk{id},UK/tmdb\_genre\_id,/name}
+
+\draw[erline] (up-1.west) -- ++(-13,0) |- (au-1.west);
+\draw[erline] (pref-5.south) -- (au.north);
+\draw[erline] (conv.north) -- (au-3.south);
+\draw[erline] (msg.north) -- (conv-3.south);
+\draw[erline] (inter-2.west) -- ++(-18,0) |- (au-1.east);
+\draw[erline] (rq-2.west) -- ++(-13,0) |- (conv-1.east);
+\draw[erline] (rq-3.west) -- ++(-19,0) |- (msg-1.east);
+\draw[erline] (ae-5.south) -- (rr.north);
+\draw[erline] (rr-5.south) -- (rq.north);
+\draw[erline] (inter-3.east) -- ++(14,0) |- (content-1.west);
+\draw[erline] (inter-4.east) -- (inter-4.east -| rc-1.west);
+\draw[erline] (rc-2.west) -- ++(-19,0) |- (rr-1.east);
+\draw[erline] (rc.north) -- (content-6.south);
+\draw[erline] (ce-2.east) -- ++(13,0) |- (content-1.east);
+\draw[erline] (cg-1.east) -- ++(13,0) |- (content-1.east);
+\draw[erline] (cg-2.south) -- (genre.north);
+
+\pic[rotate=180] at (up-1.west) {zeroone};
+\pic[rotate=180] at (au-1.west) {mandone};
+\pic[rotate=-90] at (pref-5.south) {zeromany};
+\pic[rotate=90] at (au.north) {mandone};
+\pic[rotate=90] at (conv.north) {zeromany};
+\pic[rotate=-90] at (au-3.south) {mandone};
+\pic[rotate=90] at (msg.north) {zeromany};
+\pic[rotate=-90] at (conv-3.south) {mandone};
+\pic[rotate=180] at (inter-2.west) {zeromany};
+\pic at (au-1.east) {mandone};
+\pic[rotate=180] at (rq-2.west) {zeromany};
+\pic at (conv-1.east) {mandone};
+\pic[rotate=180] at (rq-3.west) {zeromany};
+\pic at (msg-1.east) {zeroone};
+\pic[rotate=-90] at (ae-5.south) {zeromany};
+\pic[rotate=90] at (rr.north) {mandone};
+\pic[rotate=-90] at (rr-5.south) {zeromany};
+\pic[rotate=90] at (rq.north) {mandone};
+\pic at (inter-3.east) {zeromany};
+\pic[rotate=180] at (content-1.west) {mandone};
+\pic at (inter-4.east) {zeromany};
+\pic[rotate=180] at (rc-1.west) {zeroone};
+\pic[rotate=180] at (rc-2.west) {zeromany};
+\pic at (rr-1.east) {mandone};
+\pic[rotate=90] at (rc.north) {zeromany};
+\pic[rotate=-90] at (content-6.south) {mandone};
+\pic at (ce-2.east) {zeromany};
+\pic at (cg-1.east) {zeromany};
+\pic at (content-1.east) {mandone};
+\pic[rotate=-90] at (cg-2.south) {zeromany};
+\pic[rotate=90] at (genre.north) {mandone};
+\end{tikzpicture}

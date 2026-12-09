@@ -1,6 +1,9 @@
 
 \usepackage[polish]{babel}
 \usepackage{fontspec}
+\IfFontExistsTF{Calibri}
+  {\setmainfont{Calibri}}
+  {\setmainfont{Carlito}}
 \usepackage{luavlna}
 \singlechars{polish}{AaIiOoUuWwZz}
 \usepackage{graphicx}
@@ -26,8 +29,12 @@
 \makeatother
 
 \usepackage{csquotes}
-\usepackage[backend=biber, style=numeric, sorting=none]{biblatex}
+\usepackage[backend=biber, style=numeric, sorting=none, giveninits=true, useprefix=true]{biblatex}
 \addbibresource{literatura.bib}
+\DeclareNameAlias{default}{family-given}
+\renewcommand*{\revsdnamepunct}{}
+\DeclareDelimFormat{finalnamedelim}{\addcomma\space}
+\renewcommand*{\labelnamepunct}{\addcolon\space}
 \setcounter{biburllcpenalty}{7000}
 \setcounter{biburlucpenalty}{8000}
 \DefineBibliographyStrings{polish}{urlseen = {dostęp}}
@@ -39,6 +46,10 @@
 \captionsetup{font={footnotesize,it}, labelsep=period, justification=centering, skip=6pt}
 \counterwithout{figure}{chapter}
 \counterwithout{table}{chapter}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-3.5ex \@plus -1ex \@minus -.2ex}{2.3ex \@plus.2ex}{\normalfont\Large\bfseries\raggedright}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-3.25ex\@plus -1ex \@minus -.2ex}{1.5ex \@plus .2ex}{\normalfont\large\bfseries\raggedright}}
+\makeatother
 \usepackage[section]{placeins}
 \usepackage{needspace}
 \pretocmd{\section}{\Needspace{8\baselineskip}}{}{\PackageError{preambula}{Nie udalo sie zabezpieczyc podrozdzialow przed dolem strony}{}}
@@ -46,8 +57,10 @@
 \usepackage{fvextra}
 \fvset{breaklines=true}
 \usepackage{newfloat}
-\DeclareFloatingEnvironment[name=Listing, placement=htbp, within=none]{listing}
+\DeclareFloatingEnvironment[name=Listing, listname={Spis listingów}, placement=htbp, within=none]{listing}
 \captionsetup[listing]{position=top}
+\captionsetup[table]{position=top}
+\usepackage{tikz}
 \AtBeginEnvironment{listing}{\setlength{\topsep}{0pt}\setlength{\partopsep}{0pt}}
 \renewcommand{\topfraction}{0.9}
 \renewcommand{\bottomfraction}{0.8}

@@ -19,7 +19,6 @@ Niezawodność ma jednak swoją cenę. Ponowne zapytania do modelu wydłużają 
 Podział procesu rekomendacji na czterech agentów o wąskich zadaniach, wykonywanych w kolejności ustalonej w kodzie, ułatwił rozwój systemu i diagnozowanie błędów. Każdego agenta można testować osobno, a symulowane odpowiedzi modelu pozwalają sprawdzić zachowanie systemu w sytuacjach, które prawdziwy model powoduje rzadko i nieprzewidywalnie. Równie przydatny okazał się zapis przebiegu każdej rekomendacji, który pozwala wskazać etap, na którym powstał nietrafny wynik, zmierzyć czas pracy agentów i wykryć błędy niewidoczne dla użytkownika. Błędy zauważone w ten sposób w rozmowach zapisywano jako testy, aby nie pojawiły się ponownie. Testy automatyczne nie zastępują jednak oceny trafności rekomendacji, którą w pracy przeprowadzono ręcznie.
 
 Założenie lokalnego uruchomienia okazało się wykonalne. Model mieszczący się w pamięci karty graficznej przeznaczonej dla użytkowników domowych wystarcza do prowadzenia rozmowy i przygotowania rekomendacji, a treść rozmów nie opuszcza komputera użytkownika. Ceną jest wymaganie odpowiedniej karty graficznej oraz czas odpowiedzi, który w przeprowadzonych rozmowach wynosił od kilkunastu do niespełna 30~sekund i niemal w całości przypadał na wywołania modelu. Jest on dłuższy niż w typowej aplikacji internetowej, ale wciąż krótki w porównaniu z samodzielnym przeglądaniem katalogu w poszukiwaniu tytułu do obejrzenia.
-\newpage
 \section{Kierunki dalszego rozwoju}
 \label{sec:kierunki}
 

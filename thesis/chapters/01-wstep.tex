@@ -4,44 +4,31 @@
 
 Wybór filmu lub serialu na wolny wieczór wydaje się prostą decyzją, jednak przy katalogach liczących tysiące pozycji coraz częściej staje się zadaniem czasochłonnym. Nadmiar możliwości nie ułatwia wyboru. W badaniach przeprowadzonych przez S.~S.~Iyengar i M.~R.~Leppera osoby, którym przedstawiono szeroki wybór, rzadziej podejmowały decyzję i były mniej zadowolone z dokonanego wyboru niż osoby wybierające spośród kilku propozycji~\cite{iyengar2000}.
 
-W przypadku treści wideo zjawisko to zostało opisane liczbowo. Według opublikowanego przez firmę Nielsen podsumowania raportu State of Play z 2023~roku widzowie spędzają średnio 10,5~minuty na sesję, decydując, co obejrzeć, a co piąty z nich, nie znajdując niczego interesującego, rezygnuje z oglądania i zajmuje się czymś innym~\cite{nielsen2023}. Z badań przytaczanych przez twórców systemu rekomendacji serwisu Netflix wynika z kolei, że typowy użytkownik traci zainteresowanie już po około 60--90~sekundach wybierania, po przejrzeniu 10--20~tytułów~\cite[s.~13:2]{gomezuribe2015}.
+Według opublikowanego przez firmę Nielsen podsumowania raportu State of Play z 2023~roku widzowie spędzają średnio 10,5~minuty na sesję, decydując, co obejrzeć, a co piąty z nich, nie znajdując niczego interesującego, rezygnuje z oglądania i zajmuje się czymś innym~\cite{nielsen2023}.
 
-Problem ten szczególnie dotyka osób zabieganych, które dysponują niewielką ilością wolnego czasu i chcą po prostu szybko znaleźć coś do obejrzenia. Taki użytkownik nie zamierza poświęcać godziny na czytanie recenzji, porównywanie ocen w kilku serwisach i przeglądanie kolejnych rankingów. Zazwyczaj potrafi jednak w kilku słowach określić, na co ma ochotę, na przykład: „lekka komedia nie dłuższa niż 100~minut” albo „film science fiction o podróżach kosmicznych, ale bez horroru”. Takich próśb nie da się łatwo wyrazić za pomocą standardowych filtrów gatunkowych i sortowania katalogu, ponieważ obejmują one nastrój, oczekiwany klimat, motywy fabularne oraz ograniczenia, takie jak czas trwania seansu lub elementy, których użytkownik chce uniknąć. Najbardziej naturalną formą przekazania takiej prośby jest rozmowa.
+Z badań przytaczanych przez twórców systemu rekomendacji serwisu Netflix wynika z kolei, że typowy użytkownik traci zainteresowanie już po około 60--90~sekundach wybierania, po przejrzeniu 10--20~tytułów~\cite[s.~13:2]{gomezuribe2015}. Problem ten szczególnie dotyka osób zabieganych, które dysponują niewielką ilością wolnego czasu i chcą po prostu szybko znaleźć coś do obejrzenia. Zazwyczaj potrafią one jednak w kilku słowach określić, na co mają ochotę, na przykład: „lekka komedia nie dłuższa niż 100~minut” albo „film science fiction o podróżach kosmicznych, ale bez horroru”. Takich próśb nie da się łatwo wyrazić za pomocą standardowych filtrów gatunkowych i sortowania katalogu, ponieważ obejmują one nastrój, oczekiwany klimat, motywy fabularne oraz ograniczenia, takie jak czas trwania seansu lub elementy, których użytkownik chce uniknąć. Najbardziej naturalną formą przekazania takiej prośby jest rozmowa.
 
 Duży model językowy umożliwia interpretowanie swobodnych wypowiedzi w języku naturalnym i formułowanie odpowiedzi w tej samej formie, dzięki czemu nadaje się do budowy doradcy, z którym można po prostu porozmawiać. Korzystanie z modelu udostępnianego przez zewnętrznego dostawcę wiąże się jednak z przesyłaniem treści rozmów na jego serwery, opłatami naliczanymi za kolejne zapytania oraz uzależnieniem działania systemu od dostępności i warunków świadczenia usługi. W przypadku doradcy filmowego rozmowy zawierają informacje o nastroju, upodobaniach i nawykach użytkownika, a więc dane o charakterze osobistym.
 
-Z tego powodu głównym założeniem projektu stało się stworzenie systemu przeznaczonego do lokalnego uruchomienia przez użytkownika na jego własnym komputerze. Przy takim uruchomieniu duży model językowy działa na komputerze użytkownika, dzięki czemu treść rozmów, preferencje i profil gustu nie opuszczają tego komputera, a poza jednorazowym pobraniem modeli przy pierwszym uruchomieniu z sieci pobierane są wyłącznie dane katalogowe i grafiki z serwisu The Movie Database. Takie rozwiązanie nie generuje kosztów korzystania z zewnętrznego interfejsu modelu językowego, nie wymaga zakładania konta u jego dostawcy, a działanie doradcy nie zależy od cennika, dostępności ani warunków usług zewnętrznego dostawcy modelu.
+Z tego powodu głównym założeniem projektu stało się stworzenie systemu przeznaczonego do lokalnego uruchomienia przez użytkownika na jego własnym komputerze. Przy takim uruchomieniu duży model językowy działa na komputerze użytkownika, dzięki czemu treść rozmów, preferencje i profil gustu nie opuszczają tego komputera, a z sieci pobierane są wyłącznie dane katalogowe i grafiki z serwisu The Movie Database oraz, jednorazowo przy pierwszym uruchomieniu, duży model językowy i model osadzeń.
 
 \section{Cel i zakres pracy}
 
 Celem pracy jest zaprojektowanie i implementacja platformy rekomendującej filmy i seriale z wykorzystaniem agentów opartych na dużym modelu językowym, przeznaczonej do lokalnego uruchomienia na komputerze użytkownika. Platforma ma umożliwiać opisanie w rozmowie prowadzonej w języku polskim, na co użytkownik ma ochotę, a w odpowiedzi przedstawiać propozycje tytułów wraz z krótkim wyjaśnieniem, dlaczego zostały wybrane. Rekomendacje mają uwzględniać zarówno bieżącą prośbę, w tym nastrój, motywy i ograniczenia, jak i zadeklarowane upodobania użytkownika, a pomijać tytuły oznaczone przez niego jako obejrzane. System może proponować wyłącznie tytuły istniejące w lokalnym katalogu, dzięki czemu użytkownik nie otrzymuje propozycji filmów i seriali, które nie istnieją.
 
-\
-
-\noindent Zakres pracy obejmuje:
-
-\
-
-
+Zakres pracy obejmuje:
 \begin{itemize}
   \item omówienie zagadnień teoretycznych związanych z systemami rekomendacyjnymi, dużym modelem językowym, agentami opartymi na takim modelu oraz wyszukiwaniem semantycznym;
   \item przygotowanie katalogu filmów i seriali importowanego z TMDB do bazy PostgreSQL, wraz z cykliczną synchronizacją nowości i zapowiedzi oraz osadzeniami wektorowymi umożliwiającymi wyszukiwanie semantyczne;
-  \item obsługę kont użytkowników, ich preferencji, historii rozmów oraz interakcji z tytułami, takich jak dodanie do listy do obejrzenia i oznaczenie jako obejrzane;
+  \item obsługę kont użytkowników, ich preferencji, historii rozmów oraz interakcji z tytułami;
   \item ograniczenie problemu zimnego startu przez wybór upodobań przy pierwszym skorzystaniu z doradcy;
-  \item implementację procesu rekomendacji złożonego z czterech agentów połączonych w graf: agenta profilowania i kontekstu, agenta pozyskiwania danych, agenta rankingu i krytyki oraz agenta wyjaśnień i interakcji, wraz z walidacją odpowiedzi modelu i mechanizmami zastępczymi;
-  \item budowę semantycznego profilu gustu użytkownika, aktualizowanego w tle po każdej zmianie danych, z których powstaje;
-  \item opracowanie interfejsu programistycznego oraz interfejsu użytkownika w postaci aplikacji internetowej;
-  \item przygotowanie wszystkich usług systemu do uruchomienia w kontenerach za pomocą Docker Compose;
+  \item implementację procesu rekomendacji realizowanego przez czterech agentów połączonych w graf, wraz z walidacją odpowiedzi modelu i mechanizmami zastępczymi;
+  \item budowę semantycznego profilu gustu użytkownika, aktualizowanego w tle;
+  \item opracowanie interfejsu programistycznego i interfejsu użytkownika w postaci aplikacji internetowej oraz przygotowanie usług systemu do uruchomienia w kontenerach za pomocą Docker Compose;
   \item testy jednostkowe i integracyjne, testy agentów z symulowanymi odpowiedziami modelu, testy części klienckiej oraz analizę przykładowych konwersacji z systemem.
 \end{itemize}
 
-\newpage \noindent System nie udostępnia samych filmów i seriali, a jego zadaniem jest wyłącznie pomoc w wyborze tytułu. Konfiguracja uruchomieniowa została przygotowana dla komputera wyposażonego w kartę graficzną AMD o mikroarchitekturze RDNA 4, z wykorzystaniem platformy ROCm. 
-
-Mimo że podstawowym sposobem korzystania z systemu jest uruchomienie go na komputerze użytkownika, aplikację przygotowano także do udostępnienia w internecie. Obsługuje ona wiele kont, a dane każdego użytkownika są dostępne wyłącznie dla niego. Ustawienia przeznaczone dla serwera publicznego, takie jak wyłączenie trybu diagnostycznego, lista dozwolonych domen, przekierowanie na szyfrowane połączenie HTTPS oraz zabezpieczenie plików cookie, włącza się za pomocą zmiennych środowiskowych, a aplikację obsługuje serwer Gunicorn przeznaczony do zastosowań produkcyjnych.
+System nie udostępnia samych filmów i seriali, a jego zadaniem jest wyłącznie pomoc w wyborze tytułu. Konfiguracja uruchomieniowa została przygotowana dla komputera wyposażonego w kartę graficzną AMD o mikroarchitekturze RDNA~4, z wykorzystaniem platformy ROCm.
 \section{Struktura pracy}
 
-Praca składa się z sześciu rozdziałów. Po niniejszym wstępie, w rozdziale~2, przedstawiono podstawy teoretyczne: systemy rekomendacyjne, ze szczególnym uwzględnieniem filtrowania opartego na treści i problemu zimnego startu, duży model językowy, agentów opartych na takim modelu, reprezentacje wektorowe i wyszukiwanie semantyczne oraz zastosowanie dużego modelu językowego w systemie rekomendacyjnym.
-
-W rozdziale~3 opisano metodykę pracy i wykorzystane narzędzia: framework Django, bazę PostgreSQL z rozszerzeniem pgvector, Redis, narzędzie Ollama wraz z wykorzystanym modelem językowym, bibliotekę LangGraph, technologie części klienckiej, interfejs programistyczny serwisu TMDB oraz Docker i Docker Compose.
-
-Rozdział~4 przedstawia projekt i implementację systemu: architekturę, model danych, konta użytkowników i ich aktywność, sposób ograniczania problemu zimnego startu, proces rekomendacji realizowany przez czterech agentów, rejestrowanie jego przebiegu, semantyczny profil gustu oraz zagadnienia bezpieczeństwa. W rozdziale~5 omówiono przeprowadzone testy oraz przykładowe konwersacje z systemem. Rozdział~6 zawiera podsumowanie, wnioski i kierunki dalszego rozwoju. Pracę zamykają streszczenie, wykaz literatury oraz spis rysunków.
+Praca składa się z sześciu rozdziałów. W rozdziale~2 przedstawiono podstawy teoretyczne: systemy rekomendacyjne, duży model językowy, agentów opartych na takim modelu, wyszukiwanie semantyczne oraz zastosowanie dużego modelu językowego w systemie rekomendacyjnym. Rozdział~3 opisuje metodykę pracy i wykorzystane narzędzia. Rozdział~4 przedstawia projekt i implementację systemu, w tym proces rekomendacji realizowany przez czterech agentów, semantyczny profil gustu i zabezpieczenia. W rozdziale~5 omówiono testy oraz przykładowe konwersacje z systemem, a rozdział~6 zawiera podsumowanie, wnioski i kierunki dalszego rozwoju.
